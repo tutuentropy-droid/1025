@@ -1,4 +1,5 @@
-import type { Emotion } from '@/types'
+import type { Emotion, DirectorStyle } from '@/types'
+import { scoreEmotionWithStyle } from './directorStyles'
 
 export const EMOTIONS: Emotion[] = [
   {
@@ -77,11 +78,13 @@ export function findEmotionByKeyword(
   text: string,
   excludeType?: Emotion['type'],
   forceDifferent = false,
+  style: DirectorStyle | null = null,
 ): Emotion {
   const scored: { emotion: Emotion; hits: number }[] = []
 
   for (const emotion of EMOTIONS) {
-    const hits = emotion.keywords.filter((kw) => text.includes(kw)).length
+    const rawHits = emotion.keywords.filter((kw) => text.includes(kw)).length
+    const hits = scoreEmotionWithStyle(rawHits, emotion.type, style)
     scored.push({ emotion, hits })
   }
 

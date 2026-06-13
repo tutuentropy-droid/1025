@@ -1,5 +1,6 @@
 import type { Storyboard } from '@/types'
 import { downloadStoryboard } from '@/services/exportService'
+import { getDirectorStyleByType } from '@/data/directorStyles'
 
 interface ActionBarProps {
   storyboard: Storyboard | null
@@ -14,6 +15,10 @@ export function ActionBar({ storyboard, onRegenerateAll, onClear }: ActionBarPro
     downloadStoryboard(storyboard, format)
   }
 
+  const currentStyle = storyboard.directorStyle
+    ? getDirectorStyleByType(storyboard.directorStyle)
+    : null
+
   return (
     <div className="fixed bottom-0 left-0 right-0 z-40 bg-film-indigo/80 backdrop-blur-xl border-t border-white/10">
       <div className="max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
@@ -23,8 +28,17 @@ export function ActionBar({ storyboard, onRegenerateAll, onClear }: ActionBarPro
             <div className="text-sm font-medium text-white">
               已生成 <span className="text-film-gold">{storyboard.shots.length}</span> 个镜头
             </div>
-            <div className="text-xs text-gray-400">
-              {new Date(storyboard.createdAt).toLocaleTimeString()}
+            <div className="text-xs text-gray-400 flex items-center gap-2">
+              <span>{new Date(storyboard.createdAt).toLocaleTimeString()}</span>
+              {currentStyle && currentStyle.type !== 'none' && (
+                <>
+                  <span className="text-white/20">|</span>
+                  <span className="text-film-gold flex items-center gap-1">
+                    <span>{currentStyle.icon}</span>
+                    {currentStyle.label}风格
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>

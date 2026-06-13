@@ -1,4 +1,5 @@
-import type { ShotSize, ShotSizeType } from '@/types'
+import type { ShotSize, ShotSizeType, DirectorStyle } from '@/types'
+import { scoreShotSizeWithStyle } from './directorStyles'
 
 export const SHOT_SIZES: ShotSize[] = [
   {
@@ -45,12 +46,14 @@ export function recommendShotSize(
   text: string,
   excludeType?: ShotSizeType,
   forceDifferent = false,
+  style: DirectorStyle | null = null,
 ): ShotSize {
   const scored: { shot: ShotSize; hits: number }[] = []
 
   for (const shot of SHOT_SIZES) {
     const keywords = SHOT_SIZE_KEYWORDS[shot.type]
-    const hits = keywords.filter((kw) => text.includes(kw)).length
+    const rawHits = keywords.filter((kw) => text.includes(kw)).length
+    const hits = scoreShotSizeWithStyle(rawHits, shot.type, style)
     scored.push({ shot, hits })
   }
 

@@ -3,6 +3,7 @@ import { getColorSchemeByType } from '@/data/colorSchemes'
 import { SHOT_SIZES } from '@/data/shotSizes'
 import { CAMERA_MOVES } from '@/data/cameraMoves'
 import { EMOTIONS } from '@/data/emotions'
+import { getDirectorStyleByType } from '@/data/directorStyles'
 import { downloadText, exportToJSON } from '@/utils/textUtils'
 
 function formatShotMarkdown(shot: Shot, index: number): string {
@@ -26,9 +27,14 @@ function formatShotMarkdown(shot: Shot, index: number): string {
 }
 
 export function exportStoryboardMarkdown(storyboard: Storyboard): string {
+  const styleLabel = storyboard.directorStyle
+    ? getDirectorStyleByType(storyboard.directorStyle).label
+    : '无偏好'
+
   const header = `# 电影分镜方案
 
 > 生成时间：${new Date(storyboard.createdAt).toLocaleString()}
+> 导演风格：${styleLabel}
 
 ## 原始剧情
 

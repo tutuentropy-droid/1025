@@ -1,8 +1,13 @@
-import { useState, useCallback } from 'react'
-import type { Storyboard } from '@/types'
-import { generateStoryboard, regenerateShot } from '@/services/storyboardGenerator'
+import { useState, useCallback, useRef, useEffect } from 'react'
+import type { Storyboard, DirectorStyleType } from '@/types'
+import {
+  generateStoryboard,
+  regenerateShot,
+  applyStyleToStoryboard,
+} from '@/services/storyboardGenerator'
 import { Header } from '@/components/Header'
 import { TextInputArea } from '@/components/TextInputArea'
+import { DirectorStyleSelector } from '@/components/DirectorStyleSelector'
 import { ShotGrid } from '@/components/ShotGrid'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { ActionBar } from '@/components/ActionBar'
@@ -12,19 +17,78 @@ export function App() {
   const [storyboard, setStoryboard] = useState<Storyboard | null>(null)
   const [loading, setLoading] = useState(false)
   const [expandedShotId, setExpandedShotId] = useState<string | null>(null)
+  const [directorStyle, setDirectorStyle] = useState<DirectorStyleType>('none')
+  const [styleTransitioning, setStyleTransitioning] = useState(false)
+
+  const generateTimerRef = useRef<number | null>(null)
+  const styleTimerRef = useRef<number | null>(null)
+  const storyboardRef = useRef<Storyboard | null>(null)
+
+  useEffect(() => {
+    storyboardRef.current = storyboard
+  }, [storyboard])
+
+  useEffect(() => {
+    return () => {
+      if (generateTimerRef.current) {
+        window.clearTimeout(generateTimerRef.current)
+      }
+      if (styleTimerRef.current) {
+        window.clearTimeout(styleTimerRef.current)
+      }
+    }
+  }, [])
 
   const handleGenerate = useCallback(() => {
     if (!inputText.trim()) return
 
+    if (generateTimerRef.current) {
+      window.clearTimeout(generateTimerRef.current)
+    }
+    if (styleTimerRef.current) {
+      window.clearTimeout(styleTimerRef.current)
+      setStyleTransitioning(false)
+    }
+
     setLoading(true)
     setExpandedShotId(null)
 
-    setTimeout(() => {
-      const result = generateStoryboard(inputText)
+    const currentStyle = directorStyle
+    generateTimerRef.current = window.setTimeout(() => {
+      const result = generateStoryboard(inputText, currentStyle)
       setStoryboard(result)
+      storyboardRef.current = result
       setLoading(false)
+      generateTimerRef.current = null
     }, 1200)
-  }, [inputText])
+  }, [inputText, directorStyle])
+
+  const handleStyleChange = useCallback(
+    (newStyle: DirectorStyleType) => {
+      if (newStyle === directorStyle) return
+      if (loading) return
+
+      setDirectorStyle(newStyle)
+      setExpandedShotId(null)
+
+      const currentStoryboard = storyboardRef.current
+      if (currentStoryboard && currentStoryboard.shots.length > 0) {
+        if (styleTimerRef.current) {
+          window.clearTimeout(styleTimerRef.current)
+        }
+
+        setStyleTransitioning(true)
+        styleTimerRef.current = window.setTimeout(() => {
+          const updated = applyStyleToStoryboard(currentStoryboard, newStyle)
+          setStoryboard(updated)
+          storyboardRef.current = updated
+          setStyleTransitioning(false)
+          styleTimerRef.current = null
+        }, 300)
+      }
+    },
+    [directorStyle, loading],
+  )
 
   const handleToggleShot = useCallback((id: string) => {
     setExpandedShotId((prev) => (prev === id ? null : id))
@@ -39,20 +103,48 @@ export function App() {
 
   const handleRegenerateAll = useCallback(() => {
     if (!inputText.trim()) return
+
+    if (generateTimerRef.current) {
+      window.clearTimeout(generateTimerRef.current)
+    }
+    if (styleTimerRef.current) {
+      window.clearTimeout(styleTimerRef.current)
+      setStyleTransitioning(false)
+    }
+
     setLoading(true)
     setExpandedShotId(null)
-    setTimeout(() => {
-      const result = generateStoryboard(inputText)
+
+    const currentStyle = directorStyle
+    generateTimerRef.current = window.setTimeout(() => {
+      const result = generateStoryboard(inputText, currentStyle)
       setStoryboard(result)
+      storyboardRef.current = result
       setLoading(false)
+      generateTimerRef.current = null
     }, 800)
-  }, [inputText])
+  }, [inputText, directorStyle])
 
   const handleClear = useCallback(() => {
+    if (generateTimerRef.current) {
+      window.clearTimeout(generateTimerRef.current)
+      generateTimerRef.current = null
+    }
+    if (styleTimerRef.current) {
+      window.clearTimeout(styleTimerRef.current)
+      styleTimerRef.current = null
+    }
+
     setStoryboard(null)
+    storyboardRef.current = null
     setExpandedShotId(null)
     setInputText('')
+    setDirectorStyle('none')
+    setStyleTransitioning(false)
+    setLoading(false)
   }, [])
+
+  const gridIsLoading = loading || styleTransitioning
 
   return (
     <div className="min-h-screen bg-film-indigo text-white relative overflow-x-hidden">
@@ -79,7 +171,12 @@ export function App() {
           onGenerate={handleGenerate}
           loading={loading}
         />
-        {loading ? (
+        <DirectorStyleSelector
+          selectedStyle={directorStyle}
+          onStyleChange={handleStyleChange}
+          disabled={loading}
+        />
+        {gridIsLoading ? (
           <LoadingSpinner />
         ) : (
           <ShotGrid

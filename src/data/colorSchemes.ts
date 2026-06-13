@@ -1,4 +1,5 @@
-import type { ColorScheme, ColorSchemeType, EmotionType } from '@/types'
+import type { ColorScheme, ColorSchemeType, EmotionType, DirectorStyle } from '@/types'
+import { scoreColorSchemeWithStyle } from './directorStyles'
 
 export const COLOR_SCHEMES: ColorScheme[] = [
   {
@@ -56,14 +57,23 @@ export function recommendColorScheme(
   emotion: EmotionType,
   excludeType?: ColorSchemeType,
   preferRandom = false,
+  style: DirectorStyle | null = null,
 ): ColorScheme {
   let candidates: ColorScheme[]
 
   if (preferRandom) {
     candidates = [...COLOR_SCHEMES]
   } else {
-    const directMatched = COLOR_SCHEMES.filter((c) => c.emotions.includes(emotion))
-    candidates = directMatched.length > 0 ? directMatched : [...COLOR_SCHEMES]
+    const scored: { scheme: ColorScheme; hits: number }[] = []
+    for (const scheme of COLOR_SCHEMES) {
+      const baseHits = scheme.emotions.includes(emotion) ? 3 : 1
+      const hits = scoreColorSchemeWithStyle(baseHits, scheme.type, style)
+      scored.push({ scheme, hits })
+    }
+    scored.sort((a, b) => b.hits - a.hits)
+    const maxHits = scored[0]?.hits ?? 0
+    const filtered = scored.filter((s) => s.hits >= Math.max(0, maxHits - 1))
+    candidates = filtered.map((s) => s.scheme)
   }
 
   if (excludeType) {

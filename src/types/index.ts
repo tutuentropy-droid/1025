@@ -32,6 +32,14 @@ export type CameraMoveType =
   | 'zoom'
   | 'aerial'
 
+export type DirectorStyleType =
+  | 'none'
+  | 'wongKarWai'
+  | 'nolan'
+  | 'miyazaki'
+  | 'cyberpunk'
+  | 'filmNoir'
+
 export interface Emotion {
   type: EmotionType
   label: string
@@ -62,6 +70,18 @@ export interface CameraMove {
   emotions: EmotionType[]
 }
 
+export interface DirectorStyle {
+  type: DirectorStyleType
+  label: string
+  icon: string
+  description: string
+  tags: string[]
+  shotSizeWeights: Partial<Record<ShotSizeType, number>>
+  colorSchemeWeights: Partial<Record<ColorSchemeType, number>>
+  cameraMoveWeights: Partial<Record<CameraMoveType, number>>
+  emotionWeights: Partial<Record<EmotionType, number>>
+}
+
 export interface Shot {
   id: string
   index: number
@@ -80,4 +100,5 @@ export interface Storyboard {
   shots: Shot[]
   originalText: string
   createdAt: Date
+  directorStyle: DirectorStyleType
 }

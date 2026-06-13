@@ -1,4 +1,5 @@
-import type { CameraMove, CameraMoveType, EmotionType } from '@/types'
+import type { CameraMove, CameraMoveType, EmotionType, DirectorStyle } from '@/types'
+import { scoreCameraMoveWithStyle } from './directorStyles'
 
 export const CAMERA_MOVES: CameraMove[] = [
   {
@@ -74,6 +75,7 @@ export function recommendCameraMove(
   emotion: EmotionType,
   excludeType?: CameraMoveType,
   preferRandom = false,
+  style: DirectorStyle | null = null,
 ): CameraMove {
   let candidates: CameraMove[] = []
 
@@ -84,7 +86,10 @@ export function recommendCameraMove(
 
     for (const move of CAMERA_MOVES) {
       const keywords = CAMERA_MOVE_KEYWORDS[move.type]
-      const hits = keywords.filter((kw) => text.includes(kw)).length
+      const keywordHits = keywords.filter((kw) => text.includes(kw)).length
+      const emotionHits = move.emotions.includes(emotion) ? 2 : 0
+      const rawHits = keywordHits * 2 + emotionHits
+      const hits = scoreCameraMoveWithStyle(rawHits, move.type, style)
       scored.push({ move, hits })
     }
 
