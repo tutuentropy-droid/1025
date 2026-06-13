@@ -39,18 +39,21 @@ export function generateStoryboard(rawText: string): Storyboard {
   }
 }
 
-export function regenerateShot(storyboard: Storyboard, shotId: string): Storyboard {
+export function regenerateShot(
+  storyboard: Storyboard,
+  shotId: string,
+): Storyboard {
   const shots = storyboard.shots.map((shot) => {
     if (shot.id !== shotId) return shot
 
-    const emotion = findEmotionByKeyword(shot.content)
-    const shotSize = recommendShotSize(shot.content)
-    const colorScheme = recommendColorScheme(emotion.type)
-    const cameraMove = recommendCameraMove(shot.content, emotion.type)
+    const emotion = findEmotionByKeyword(shot.content, shot.emotion, true)
+    const shotSize = recommendShotSize(shot.content, shot.shotSize, true)
+    const colorScheme = recommendColorScheme(emotion.type, shot.colorScheme, true)
+    const cameraMove = recommendCameraMove(shot.content, emotion.type, shot.cameraMove, true)
 
     return {
       ...shot,
-      id: generateId(),
+      id: shotId,
       emotion: emotion.type,
       emotionLabel: emotion.label,
       shotSize: shotSize.type,

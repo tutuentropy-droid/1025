@@ -41,25 +41,50 @@ const SHOT_SIZE_KEYWORDS: Record<ShotSizeType, string[]> = {
   extremeLong: ['山顶', '海边', '天际', '旷野', '城市', '远方', '地平线', '整个世界', '广阔'],
 }
 
-export function recommendShotSize(text: string): ShotSize {
-  let maxHits = 0
-  let matched: ShotSize = SHOT_SIZES[2]
+export function recommendShotSize(
+  text: string,
+  excludeType?: ShotSizeType,
+  forceDifferent = false,
+): ShotSize {
+  const scored: { shot: ShotSize; hits: number }[] = []
 
   for (const shot of SHOT_SIZES) {
     const keywords = SHOT_SIZE_KEYWORDS[shot.type]
     const hits = keywords.filter((kw) => text.includes(kw)).length
-    if (hits > maxHits) {
-      maxHits = hits
-      matched = shot
+    scored.push({ shot, hits })
+  }
+
+  scored.sort((a, b) => b.hits - a.hits)
+
+  let candidates: ShotSize[] = []
+  const maxHits = scored[0]?.hits ?? 0
+
+  if (forceDifferent) {
+    candidates = [...SHOT_SIZES]
+  } else {
+    if (maxHits > 0) {
+      candidates = scored.filter((s) => s.hits >= Math.max(0, maxHits - 1)).map((s) => s.shot)
+    }
+
+    if (candidates.length === 0) {
+      if (text.length < 15) {
+        candidates.push(SHOT_SIZES[0], SHOT_SIZES[1])
+      } else if (text.length > 40) {
+        candidates.push(SHOT_SIZES[3], SHOT_SIZES[4], SHOT_SIZES[2])
+      } else {
+        candidates = [...SHOT_SIZES]
+      }
     }
   }
 
-  if (text.length < 15 && maxHits === 0) {
-    return SHOT_SIZES[1]
-  }
-  if (text.length > 60 && maxHits === 0) {
-    return SHOT_SIZES[3]
+  if (excludeType) {
+    const filtered = candidates.filter((c) => c.type !== excludeType)
+    candidates = filtered.length > 0 ? filtered : SHOT_SIZES.filter((s) => s.type !== excludeType)
   }
 
-  return matched
+  if (forceDifferent && candidates.length > 1) {
+    return candidates[Math.floor(Math.random() * candidates.length)]
+  }
+
+  return candidates[0]
 }

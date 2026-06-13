@@ -73,17 +73,42 @@ export const EMOTIONS: Emotion[] = [
   },
 ]
 
-export function findEmotionByKeyword(text: string): Emotion {
-  let maxHits = 0
-  let matched = EMOTIONS[5]
+export function findEmotionByKeyword(
+  text: string,
+  excludeType?: Emotion['type'],
+  forceDifferent = false,
+): Emotion {
+  const scored: { emotion: Emotion; hits: number }[] = []
 
   for (const emotion of EMOTIONS) {
     const hits = emotion.keywords.filter((kw) => text.includes(kw)).length
-    if (hits > maxHits) {
-      maxHits = hits
-      matched = emotion
+    scored.push({ emotion, hits })
+  }
+
+  scored.sort((a, b) => b.hits - a.hits)
+
+  let candidates: Emotion[] = []
+  const maxHits = scored[0]?.hits ?? 0
+
+  if (forceDifferent) {
+    candidates = [...EMOTIONS]
+  } else {
+    if (maxHits > 0) {
+      candidates = scored.filter((s) => s.hits >= Math.max(0, maxHits - 1)).map((s) => s.emotion)
+    }
+    if (candidates.length === 0) {
+      candidates = [...EMOTIONS]
     }
   }
 
-  return matched
+  if (excludeType) {
+    const filtered = candidates.filter((c) => c.type !== excludeType)
+    candidates = filtered.length > 0 ? filtered : EMOTIONS.filter((e) => e.type !== excludeType)
+  }
+
+  if (forceDifferent && candidates.length > 1) {
+    return candidates[Math.floor(Math.random() * candidates.length)]
+  }
+
+  return candidates[0]
 }

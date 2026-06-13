@@ -32,7 +32,9 @@ export function App() {
 
   const handleRegenerateShot = useCallback((id: string) => {
     if (!storyboard) return
-    setStoryboard((prev) => (prev ? regenerateShot(prev, id) : null))
+    const newStoryboard = regenerateShot(storyboard, id)
+    setStoryboard(newStoryboard)
+    setExpandedShotId(id)
   }, [storyboard])
 
   const handleRegenerateAll = useCallback(() => {

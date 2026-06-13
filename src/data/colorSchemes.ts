@@ -52,9 +52,35 @@ export const COLOR_SCHEMES: ColorScheme[] = [
   },
 ]
 
-export function recommendColorScheme(emotion: EmotionType): ColorScheme {
-  const matched = COLOR_SCHEMES.find((c) => c.emotions.includes(emotion))
-  return matched ?? COLOR_SCHEMES[2]
+export function recommendColorScheme(
+  emotion: EmotionType,
+  excludeType?: ColorSchemeType,
+  preferRandom = false,
+): ColorScheme {
+  let candidates: ColorScheme[]
+
+  if (preferRandom) {
+    candidates = [...COLOR_SCHEMES]
+  } else {
+    const directMatched = COLOR_SCHEMES.filter((c) => c.emotions.includes(emotion))
+    candidates = directMatched.length > 0 ? directMatched : [...COLOR_SCHEMES]
+  }
+
+  if (excludeType) {
+    const filtered = candidates.filter((c) => c.type !== excludeType)
+    if (filtered.length > 0) {
+      candidates = filtered
+    } else {
+      const allFiltered = COLOR_SCHEMES.filter((c) => c.type !== excludeType)
+      if (allFiltered.length > 0) candidates = allFiltered
+    }
+  }
+
+  if (preferRandom && candidates.length > 1) {
+    return candidates[Math.floor(Math.random() * candidates.length)]
+  }
+
+  return candidates[0]
 }
 
 export function getColorSchemeByType(type: ColorSchemeType): ColorScheme {

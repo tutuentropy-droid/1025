@@ -45,11 +45,12 @@ export function ShotGrid({ storyboard, expandedShotId, onToggleShot, onRegenerat
 
         {expandedShotId &&
           (() => {
-            const expanded = storyboard.shots.find((s) => s.id === expandedShotId)
-            if (!expanded) return null
             const expandedIndex = storyboard.shots.findIndex((s) => s.id === expandedShotId)
+            if (expandedIndex === -1) return null
+            const expanded = storyboard.shots[expandedIndex]
             return (
               <ShotDetail
+                key={`detail-${expandedShotId}`}
                 shot={expanded}
                 index={expandedIndex}
                 onRegenerate={() => onRegenerateShot(expandedShotId)}

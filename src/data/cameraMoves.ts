@@ -69,25 +69,54 @@ const CAMERA_MOVE_KEYWORDS: Record<CameraMoveType, string[]> = {
   aerial: ['航拍', '高空', '山顶', '广阔', '全景', '大地'],
 }
 
-export function recommendCameraMove(text: string, emotion: EmotionType): CameraMove {
-  let maxHits = 0
-  let matched: CameraMove | null = null
+export function recommendCameraMove(
+  text: string,
+  emotion: EmotionType,
+  excludeType?: CameraMoveType,
+  preferRandom = false,
+): CameraMove {
+  let candidates: CameraMove[] = []
 
-  for (const move of CAMERA_MOVES) {
-    const keywords = CAMERA_MOVE_KEYWORDS[move.type]
-    const hits = keywords.filter((kw) => text.includes(kw)).length
-    if (hits > maxHits) {
-      maxHits = hits
-      matched = move
+  if (preferRandom) {
+    candidates = [...CAMERA_MOVES]
+  } else {
+    const scored: { move: CameraMove; hits: number }[] = []
+
+    for (const move of CAMERA_MOVES) {
+      const keywords = CAMERA_MOVE_KEYWORDS[move.type]
+      const hits = keywords.filter((kw) => text.includes(kw)).length
+      scored.push({ move, hits })
+    }
+
+    scored.sort((a, b) => b.hits - a.hits)
+
+    const maxHits = scored[0]?.hits ?? 0
+
+    if (maxHits > 0) {
+      candidates = scored
+        .filter((s) => s.hits >= Math.max(0, maxHits - 1))
+        .map((s) => s.move)
+    }
+
+    if (candidates.length === 0) {
+      const emotionMatched = CAMERA_MOVES.filter((m) => m.emotions.includes(emotion))
+      candidates = emotionMatched.length > 0 ? emotionMatched : [...CAMERA_MOVES]
     }
   }
 
-  if (matched) return matched
-
-  const emotionMatched = CAMERA_MOVES.filter((m) => m.emotions.includes(emotion))
-  if (emotionMatched.length > 0) {
-    return emotionMatched[Math.floor(Math.random() * emotionMatched.length)]
+  if (excludeType) {
+    const filtered = candidates.filter((c) => c.type !== excludeType)
+    if (filtered.length > 0) {
+      candidates = filtered
+    } else {
+      const allFiltered = CAMERA_MOVES.filter((c) => c.type !== excludeType)
+      if (allFiltered.length > 0) candidates = allFiltered
+    }
   }
 
-  return CAMERA_MOVES[0]
+  if (preferRandom && candidates.length > 1) {
+    return candidates[Math.floor(Math.random() * candidates.length)]
+  }
+
+  return candidates[0]
 }
