@@ -1,0 +1,62 @@
+import { ShotCard } from './ShotCard'
+import { ShotDetail } from './ShotDetail'
+import type { Shot, Storyboard } from '@/types'
+
+interface ShotGridProps {
+  storyboard: Storyboard | null
+  expandedShotId: string | null
+  onToggleShot: (id: string) => void
+  onRegenerateShot: (id: string) => void
+}
+
+export function ShotGrid({ storyboard, expandedShotId, onToggleShot, onRegenerateShot }: ShotGridProps) {
+  if (!storyboard || storyboard.shots.length === 0) {
+    return (
+      <div className="max-w-4xl mx-auto px-6 py-16 text-center animate-fade-in">
+        <div className="text-6xl mb-6">🎞️</div>
+        <h3 className="text-xl font-medium text-gray-300 mb-3">等待你的故事</h3>
+        <p className="text-gray-500 max-w-md mx-auto leading-relaxed">
+          在上方输入框中粘贴或输入剧情描述，点击「生成分镜」按钮，
+          系统将自动为你拆解成可视化的分镜方案
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <section className="max-w-6xl mx-auto px-6 pb-28">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-lg font-serif font-medium text-white flex items-center gap-2">
+          <span>🎬</span>
+          分镜方案 <span className="text-film-gold">({storyboard.shots.length} 个镜头)</span>
+        </h2>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {storyboard.shots.map((shot: Shot, index: number) => (
+          <ShotCard
+            key={shot.id}
+            shot={shot}
+            index={index}
+            onClick={() => onToggleShot(shot.id)}
+            isExpanded={expandedShotId === shot.id}
+          />
+        ))}
+
+        {expandedShotId &&
+          (() => {
+            const expanded = storyboard.shots.find((s) => s.id === expandedShotId)
+            if (!expanded) return null
+            const expandedIndex = storyboard.shots.findIndex((s) => s.id === expandedShotId)
+            return (
+              <ShotDetail
+                shot={expanded}
+                index={expandedIndex}
+                onRegenerate={() => onRegenerateShot(expandedShotId)}
+              />
+            )
+          })()}
+      </div>
+    </section>
+  )
+}

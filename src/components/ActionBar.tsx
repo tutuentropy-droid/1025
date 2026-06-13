@@ -1,0 +1,68 @@
+import type { Storyboard } from '@/types'
+import { downloadStoryboard } from '@/services/exportService'
+
+interface ActionBarProps {
+  storyboard: Storyboard | null
+  onRegenerateAll: () => void
+  onClear: () => void
+}
+
+export function ActionBar({ storyboard, onRegenerateAll, onClear }: ActionBarProps) {
+  if (!storyboard || storyboard.shots.length === 0) return null
+
+  const handleExport = (format: 'md' | 'json') => {
+    downloadStoryboard(storyboard, format)
+  }
+
+  return (
+    <div className="fixed bottom-0 left-0 right-0 z-40 bg-film-indigo/80 backdrop-blur-xl border-t border-white/10">
+      <div className="max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span className="text-2xl">🎞️</span>
+          <div>
+            <div className="text-sm font-medium text-white">
+              已生成 <span className="text-film-gold">{storyboard.shots.length}</span> 个镜头
+            </div>
+            <div className="text-xs text-gray-400">
+              {new Date(storyboard.createdAt).toLocaleTimeString()}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={onRegenerateAll}
+            className="px-4 py-2 text-sm rounded-lg bg-white/10 hover:bg-white/15 text-gray-200 border border-white/10 hover:border-white/20 transition-all flex items-center gap-2"
+          >
+            <span>🔄</span>
+            重新生成
+          </button>
+
+          <button
+            onClick={() => handleExport('md')}
+            className="px-4 py-2 text-sm rounded-lg bg-white/10 hover:bg-white/15 text-gray-200 border border-white/10 hover:border-white/20 transition-all flex items-center gap-2"
+          >
+            <span>📄</span>
+            导出 Markdown
+          </button>
+
+          <button
+            onClick={() => handleExport('json')}
+            className="px-4 py-2 text-sm rounded-lg bg-white/10 hover:bg-white/15 text-gray-200 border border-white/10 hover:border-white/20 transition-all flex items-center gap-2"
+          >
+            <span>📋</span>
+            导出 JSON
+          </button>
+
+          <button
+            onClick={onClear}
+            className="px-4 py-2 text-sm rounded-lg bg-film-danger/20 hover:bg-film-danger/30 text-red-300 border border-film-danger/30 hover:border-film-danger/50 transition-all flex items-center gap-2"
+          >
+            <span>🗑️</span>
+            清空
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
