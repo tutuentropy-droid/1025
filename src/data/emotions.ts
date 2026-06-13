@@ -1,5 +1,5 @@
-import type { Emotion, DirectorStyle } from '@/types'
-import { scoreEmotionWithStyle } from './directorStyles'
+import type { Emotion, DirectorStyle, EmotionType } from '@/types'
+import { applyStyleWeights, pickWeighted } from './directorStyles'
 
 export const EMOTIONS: Emotion[] = [
   {
@@ -83,8 +83,7 @@ export function findEmotionByKeyword(
   const scored: { emotion: Emotion; hits: number }[] = []
 
   for (const emotion of EMOTIONS) {
-    const rawHits = emotion.keywords.filter((kw) => text.includes(kw)).length
-    const hits = scoreEmotionWithStyle(rawHits, emotion.type, style)
+    const hits = emotion.keywords.filter((kw) => text.includes(kw)).length
     scored.push({ emotion, hits })
   }
 
@@ -107,6 +106,16 @@ export function findEmotionByKeyword(
   if (excludeType) {
     const filtered = candidates.filter((c) => c.type !== excludeType)
     candidates = filtered.length > 0 ? filtered : EMOTIONS.filter((e) => e.type !== excludeType)
+  }
+
+  if (style && Object.keys(style.emotionWeights).length > 0) {
+    const weighted = applyStyleWeights<EmotionType>(
+      candidates.map((c) => ({ type: c.type })),
+      style.emotionWeights,
+    )
+    const pickedType = pickWeighted(weighted, excludeType, forceDifferent, forceDifferent)
+    const picked = EMOTIONS.find((e) => e.type === pickedType)
+    if (picked) return picked
   }
 
   if (forceDifferent && candidates.length > 1) {

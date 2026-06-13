@@ -1,5 +1,5 @@
 import type { ShotSize, ShotSizeType, DirectorStyle } from '@/types'
-import { scoreShotSizeWithStyle } from './directorStyles'
+import { applyStyleWeights, pickWeighted } from './directorStyles'
 
 export const SHOT_SIZES: ShotSize[] = [
   {
@@ -52,8 +52,7 @@ export function recommendShotSize(
 
   for (const shot of SHOT_SIZES) {
     const keywords = SHOT_SIZE_KEYWORDS[shot.type]
-    const rawHits = keywords.filter((kw) => text.includes(kw)).length
-    const hits = scoreShotSizeWithStyle(rawHits, shot.type, style)
+    const hits = keywords.filter((kw) => text.includes(kw)).length
     scored.push({ shot, hits })
   }
 
@@ -83,6 +82,16 @@ export function recommendShotSize(
   if (excludeType) {
     const filtered = candidates.filter((c) => c.type !== excludeType)
     candidates = filtered.length > 0 ? filtered : SHOT_SIZES.filter((s) => s.type !== excludeType)
+  }
+
+  if (style && Object.keys(style.shotSizeWeights).length > 0) {
+    const weighted = applyStyleWeights<ShotSizeType>(
+      candidates.map((c) => ({ type: c.type })),
+      style.shotSizeWeights,
+    )
+    const pickedType = pickWeighted(weighted, excludeType, forceDifferent, forceDifferent)
+    const picked = SHOT_SIZES.find((s) => s.type === pickedType)
+    if (picked) return picked
   }
 
   if (forceDifferent && candidates.length > 1) {

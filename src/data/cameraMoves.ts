@@ -1,5 +1,5 @@
 import type { CameraMove, CameraMoveType, EmotionType, DirectorStyle } from '@/types'
-import { scoreCameraMoveWithStyle } from './directorStyles'
+import { applyStyleWeights, pickWeighted } from './directorStyles'
 
 export const CAMERA_MOVES: CameraMove[] = [
   {
@@ -86,10 +86,7 @@ export function recommendCameraMove(
 
     for (const move of CAMERA_MOVES) {
       const keywords = CAMERA_MOVE_KEYWORDS[move.type]
-      const keywordHits = keywords.filter((kw) => text.includes(kw)).length
-      const emotionHits = move.emotions.includes(emotion) ? 2 : 0
-      const rawHits = keywordHits * 2 + emotionHits
-      const hits = scoreCameraMoveWithStyle(rawHits, move.type, style)
+      const hits = keywords.filter((kw) => text.includes(kw)).length
       scored.push({ move, hits })
     }
 
@@ -117,6 +114,16 @@ export function recommendCameraMove(
       const allFiltered = CAMERA_MOVES.filter((c) => c.type !== excludeType)
       if (allFiltered.length > 0) candidates = allFiltered
     }
+  }
+
+  if (style && Object.keys(style.cameraMoveWeights).length > 0) {
+    const weighted = applyStyleWeights<CameraMoveType>(
+      candidates.map((c) => ({ type: c.type })),
+      style.cameraMoveWeights,
+    )
+    const pickedType = pickWeighted(weighted, excludeType, preferRandom, preferRandom)
+    const picked = CAMERA_MOVES.find((c) => c.type === pickedType)
+    if (picked) return picked
   }
 
   if (preferRandom && candidates.length > 1) {

@@ -4,6 +4,7 @@ import {
   generateStoryboard,
   regenerateShot,
   applyStyleToStoryboard,
+  deleteShot as deleteShotService,
 } from '@/services/storyboardGenerator'
 import { Header } from '@/components/Header'
 import { TextInputArea } from '@/components/TextInputArea'
@@ -11,22 +12,25 @@ import { DirectorStyleSelector } from '@/components/DirectorStyleSelector'
 import { ShotGrid } from '@/components/ShotGrid'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { ActionBar } from '@/components/ActionBar'
+import { StoryTimeline } from '@/components/StoryTimeline'
+import { EmotionChart } from '@/components/EmotionChart'
+import { useHistory } from '@/hooks/useHistory'
 
 export function App() {
   const [inputText, setInputText] = useState('')
-  const [storyboard, setStoryboard] = useState<Storyboard | null>(null)
   const [loading, setLoading] = useState(false)
   const [expandedShotId, setExpandedShotId] = useState<string | null>(null)
+  const [activeShotId, setActiveShotId] = useState<string | null>(null)
   const [directorStyle, setDirectorStyle] = useState<DirectorStyleType>('none')
   const [styleTransitioning, setStyleTransitioning] = useState(false)
+  const [viewMode, setViewMode] = useState<'grid' | 'timeline' | 'both'>('both')
+
+  const history = useHistory<Storyboard | null>(null)
+  const storyboard = history.state
 
   const generateTimerRef = useRef<number | null>(null)
   const styleTimerRef = useRef<number | null>(null)
-  const storyboardRef = useRef<Storyboard | null>(null)
-
-  useEffect(() => {
-    storyboardRef.current = storyboard
-  }, [storyboard])
+  const debounceTimersRef = useRef<Map<string, number>>(new Map())
 
   useEffect(() => {
     return () => {
@@ -36,6 +40,7 @@ export function App() {
       if (styleTimerRef.current) {
         window.clearTimeout(styleTimerRef.current)
       }
+      debounceTimersRef.current.forEach((t) => window.clearTimeout(t))
     }
   }, [])
 
@@ -50,18 +55,21 @@ export function App() {
       setStyleTransitioning(false)
     }
 
+    debounceTimersRef.current.forEach((t) => window.clearTimeout(t))
+    debounceTimersRef.current.clear()
+
     setLoading(true)
     setExpandedShotId(null)
+    setActiveShotId(null)
 
     const currentStyle = directorStyle
     generateTimerRef.current = window.setTimeout(() => {
       const result = generateStoryboard(inputText, currentStyle)
-      setStoryboard(result)
-      storyboardRef.current = result
+      history.reset(result)
       setLoading(false)
       generateTimerRef.current = null
     }, 1200)
-  }, [inputText, directorStyle])
+  }, [inputText, directorStyle, history])
 
   const handleStyleChange = useCallback(
     (newStyle: DirectorStyleType) => {
@@ -71,7 +79,7 @@ export function App() {
       setDirectorStyle(newStyle)
       setExpandedShotId(null)
 
-      const currentStoryboard = storyboardRef.current
+      const currentStoryboard = storyboard
       if (currentStoryboard && currentStoryboard.shots.length > 0) {
         if (styleTimerRef.current) {
           window.clearTimeout(styleTimerRef.current)
@@ -80,26 +88,63 @@ export function App() {
         setStyleTransitioning(true)
         styleTimerRef.current = window.setTimeout(() => {
           const updated = applyStyleToStoryboard(currentStoryboard, newStyle)
-          setStoryboard(updated)
-          storyboardRef.current = updated
+          history.setState(updated)
           setStyleTransitioning(false)
           styleTimerRef.current = null
         }, 300)
       }
     },
-    [directorStyle, loading],
+    [directorStyle, loading, storyboard, history],
   )
 
   const handleToggleShot = useCallback((id: string) => {
     setExpandedShotId((prev) => (prev === id ? null : id))
   }, [])
 
-  const handleRegenerateShot = useCallback((id: string) => {
-    if (!storyboard) return
-    const newStoryboard = regenerateShot(storyboard, id)
-    setStoryboard(newStoryboard)
-    setExpandedShotId(id)
-  }, [storyboard])
+  const handleRegenerateShot = useCallback(
+    (id: string) => {
+      if (!storyboard) return
+      const newStoryboard = regenerateShot(storyboard, id)
+      history.setState(newStoryboard)
+      setExpandedShotId(id)
+    },
+    [storyboard, history],
+  )
+
+  const handleDeleteShot = useCallback(
+    (id: string) => {
+      if (!storyboard || storyboard.shots.length <= 1) return
+      const confirmDelete = window.confirm('确定要删除这个镜头吗？此操作可通过撤销恢复。')
+      if (!confirmDelete) return
+      const newStoryboard = deleteShotService(storyboard, id)
+      history.setState(newStoryboard)
+      if (expandedShotId === id) setExpandedShotId(null)
+      if (activeShotId === id) setActiveShotId(null)
+    },
+    [storyboard, history, expandedShotId, activeShotId],
+  )
+
+  const handleTimelineChange = useCallback(
+    (updated: Storyboard) => {
+      history.setState(updated, false)
+    },
+    [history],
+  )
+
+  const handleTimelineChangeCommit = useCallback(
+    (updated: Storyboard) => {
+      history.setState(updated, true)
+    },
+    [history],
+  )
+
+  const handleChartShotClick = useCallback(
+    (id: string) => {
+      setActiveShotId((prev) => (prev === id ? null : id))
+      setExpandedShotId(id)
+    },
+    [],
+  )
 
   const handleRegenerateAll = useCallback(() => {
     if (!inputText.trim()) return
@@ -112,18 +157,21 @@ export function App() {
       setStyleTransitioning(false)
     }
 
+    debounceTimersRef.current.forEach((t) => window.clearTimeout(t))
+    debounceTimersRef.current.clear()
+
     setLoading(true)
     setExpandedShotId(null)
+    setActiveShotId(null)
 
     const currentStyle = directorStyle
     generateTimerRef.current = window.setTimeout(() => {
       const result = generateStoryboard(inputText, currentStyle)
-      setStoryboard(result)
-      storyboardRef.current = result
+      history.reset(result)
       setLoading(false)
       generateTimerRef.current = null
     }, 800)
-  }, [inputText, directorStyle])
+  }, [inputText, directorStyle, history])
 
   const handleClear = useCallback(() => {
     if (generateTimerRef.current) {
@@ -134,17 +182,28 @@ export function App() {
       window.clearTimeout(styleTimerRef.current)
       styleTimerRef.current = null
     }
+    debounceTimersRef.current.forEach((t) => window.clearTimeout(t))
+    debounceTimersRef.current.clear()
 
-    setStoryboard(null)
-    storyboardRef.current = null
+    history.reset(null)
     setExpandedShotId(null)
+    setActiveShotId(null)
     setInputText('')
     setDirectorStyle('none')
     setStyleTransitioning(false)
     setLoading(false)
-  }, [])
+  }, [history])
+
+  const handleUndo = useCallback(() => {
+    history.undo()
+  }, [history])
+
+  const handleRedo = useCallback(() => {
+    history.redo()
+  }, [history])
 
   const gridIsLoading = loading || styleTransitioning
+  const hasContent = storyboard && storyboard.shots.length > 0
 
   return (
     <div className="min-h-screen bg-film-indigo text-white relative overflow-x-hidden">
@@ -176,20 +235,112 @@ export function App() {
           onStyleChange={handleStyleChange}
           disabled={loading}
         />
+
         {gridIsLoading ? (
           <LoadingSpinner />
         ) : (
-          <ShotGrid
-            storyboard={storyboard}
-            expandedShotId={expandedShotId}
-            onToggleShot={handleToggleShot}
-            onRegenerateShot={handleRegenerateShot}
-          />
+          <>
+            {hasContent && (
+              <div className="max-w-6xl mx-auto px-6 mb-4">
+                <div className="flex items-center justify-between flex-wrap gap-3">
+                  <div className="flex items-center gap-2 bg-white/5 rounded-lg p-1 border border-white/10">
+                    {([
+                      { k: 'both', label: '📊 全部视图', icon: '📊' },
+                      { k: 'timeline', label: '⏱️ 时间轴', icon: '⏱️' },
+                      { k: 'grid', label: '🎞️ 卡片视图', icon: '🎞️' },
+                    ] as const).map((opt) => (
+                      <button
+                        key={opt.k}
+                        onClick={() => setViewMode(opt.k)}
+                        className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                          viewMode === opt.k
+                            ? 'bg-film-gold/20 text-film-gold border border-film-gold/30'
+                            : 'text-gray-400 hover:text-white hover:bg-white/5'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleUndo}
+                      disabled={!history.canUndo}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all flex items-center gap-1.5 ${
+                        history.canUndo
+                          ? 'bg-white/10 hover:bg-white/15 border-white/10 hover:border-white/20 text-gray-200 hover:text-white'
+                          : 'bg-white/5 border-white/5 text-gray-600 cursor-not-allowed'
+                      }`}
+                      title="撤销 (Ctrl/Cmd+Z)"
+                    >
+                      <span>↩️</span>
+                      撤销
+                    </button>
+                    <button
+                      onClick={handleRedo}
+                      disabled={!history.canRedo}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all flex items-center gap-1.5 ${
+                        history.canRedo
+                          ? 'bg-white/10 hover:bg-white/15 border-white/10 hover:border-white/20 text-gray-200 hover:text-white'
+                          : 'bg-white/5 border-white/5 text-gray-600 cursor-not-allowed'
+                      }`}
+                      title="重做 (Ctrl/Cmd+Shift+Z)"
+                    >
+                      <span>↪️</span>
+                      重做
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {hasContent && (viewMode === 'both' || viewMode === 'timeline') && (
+              <section className="max-w-6xl mx-auto px-6 mb-6">
+                <EmotionChart
+                  shots={storyboard!.shots}
+                  onShotClick={handleChartShotClick}
+                  activeShotId={activeShotId}
+                />
+              </section>
+            )}
+
+            {hasContent && (viewMode === 'both' || viewMode === 'timeline') && (
+              <section className="max-w-6xl mx-auto px-6 mb-6">
+                <StoryTimeline
+                  storyboard={storyboard!}
+                  onChange={handleTimelineChange}
+                  onChangeCommit={handleTimelineChangeCommit}
+                  activeShotId={activeShotId}
+                  onActiveShotChange={setActiveShotId}
+                  onDeleteShot={handleDeleteShot}
+                  onRegenerateShot={handleRegenerateShot}
+                />
+              </section>
+            )}
+
+            {viewMode === 'both' || viewMode === 'grid' ? (
+              <ShotGrid
+                storyboard={storyboard}
+                expandedShotId={expandedShotId}
+                onToggleShot={handleToggleShot}
+                onRegenerateShot={handleRegenerateShot}
+                activeShotId={activeShotId}
+                onActiveShotChange={setActiveShotId}
+                onDeleteShot={handleDeleteShot}
+              />
+            ) : null}
+          </>
         )}
+
         <ActionBar
           storyboard={storyboard}
           onRegenerateAll={handleRegenerateAll}
           onClear={handleClear}
+          canUndo={history.canUndo}
+          canRedo={history.canRedo}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
         />
       </div>
     </div>

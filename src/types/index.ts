@@ -94,6 +94,8 @@ export interface Shot {
   colorSchemeLabel: string
   cameraMove: CameraMoveType
   cameraMoveLabel: string
+  duration: number
+  emotionIntensity: number
 }
 
 export interface Storyboard {
