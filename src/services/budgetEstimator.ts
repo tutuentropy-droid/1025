@@ -163,11 +163,12 @@ export function generateBudgetSuggestions(
 ): BudgetSuggestion[] {
   const suggestions: BudgetSuggestion[] = []
 
-  if (!budgetLimit || totalBudget <= budgetLimit) {
+  if (shotBudgets.length === 0) {
     return suggestions
   }
 
-  const deficit = totalBudget - budgetLimit
+  const deficit = budgetLimit && totalBudget > budgetLimit ? totalBudget - budgetLimit : totalBudget * 0.05
+  const minSavingThreshold = Math.max(deficit * 0.05, 1000)
 
   const categoryTotals = shotBudgets.reduce(
     (acc, sb) => {
@@ -208,9 +209,9 @@ export function generateBudgetSuggestions(
       const suggestedCost = Math.round(currentCost * (1 - template.savingPercent))
       const savings = currentCost - suggestedCost
 
-      if (savings > deficit * 0.1) {
+      if (savings > minSavingThreshold) {
         suggestions.push({
-          id: `${category}-${template.pattern}-${Date.now()}`,
+          id: `${category}-${template.pattern}-${Date.now()}-${suggestions.length}`,
           type: category,
           description: template.pattern,
           currentCost,

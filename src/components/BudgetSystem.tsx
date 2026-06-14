@@ -18,11 +18,22 @@ interface BudgetSystemProps {
   onShotClick?: (shotId: string) => void
   activeShotId?: string | null
   onShowComparison?: () => void
+  budgetLimit: number | null
+  setBudgetLimit: (v: number | null) => void
+  budgetLimitInput: string
+  setBudgetLimitInput: (v: string) => void
 }
 
-export function BudgetSystem({ shots, onShotClick, activeShotId, onShowComparison }: BudgetSystemProps) {
-  const [budgetLimit, setBudgetLimit] = useState<number | null>(1000000)
-  const [budgetLimitInput, setBudgetLimitInput] = useState('100')
+export function BudgetSystem({
+  shots,
+  onShotClick,
+  activeShotId,
+  onShowComparison,
+  budgetLimit,
+  setBudgetLimit,
+  budgetLimitInput,
+  setBudgetLimitInput,
+}: BudgetSystemProps) {
   const [expandedShotId, setExpandedShotId] = useState<string | null>(null)
   const [showSuggestions, setShowSuggestions] = useState(true)
 

@@ -40,6 +40,8 @@ export function App() {
   const [narrativeState, setNarrativeState] = useState<NonlinearNarrativeState | null>(null)
   const [actorState, setActorState] = useState<ActorStateSystemState | null>(null)
   const [showBudgetComparison, setShowBudgetComparison] = useState(false)
+  const [budgetLimit, setBudgetLimit] = useState<number | null>(1000000)
+  const [budgetLimitInput, setBudgetLimitInput] = useState('100')
 
   const history = useHistory<Storyboard | null>(null)
   const storyboard = history.state
@@ -462,6 +464,10 @@ export function App() {
                         onShotClick={handleChartShotClick}
                         activeShotId={activeShotId}
                         onShowComparison={() => setShowBudgetComparison(true)}
+                        budgetLimit={budgetLimit}
+                        setBudgetLimit={setBudgetLimit}
+                        budgetLimitInput={budgetLimitInput}
+                        setBudgetLimitInput={setBudgetLimitInput}
                       />
                     </section>
                   )}
