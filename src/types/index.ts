@@ -364,3 +364,147 @@ export interface BudgetComparisonState {
   items: BudgetComparisonItem[]
   activeItemIds: string[]
 }
+
+export type TimeOfDayType = 'morning' | 'afternoon' | 'evening' | 'night' | 'any'
+
+export type WeatherType = 'sunny' | 'cloudy' | 'rainy' | 'snowy' | 'windy' | 'foggy'
+
+export interface Actor {
+  id: string
+  name: string
+  role: string
+  color: string
+  dailyRate: number
+  availability: string[]
+  skills: string[]
+}
+
+export interface Location {
+  id: string
+  name: string
+  city: string
+  address: string
+  dailyCost: number
+  capacity: number
+  availableTimes: string[]
+  indoor: boolean
+  hasPower: boolean
+  hasRestroom: boolean
+  images?: string[]
+}
+
+export interface Equipment {
+  id: string
+  name: string
+  category: 'camera' | 'lighting' | 'sound' | 'grip' | 'other'
+  dailyCost: number
+  quantity: number
+  available: boolean
+}
+
+export interface ShotScheduleInfo {
+  shotId: string
+  shotIndex: number
+  content: string
+  estimatedDuration: number
+  actors: string[]
+  locationId: string
+  equipment: string[]
+  timeOfDay: TimeOfDayType
+  weatherSensitive: boolean
+  priority: 'high' | 'medium' | 'low'
+  setupTime: number
+  notes?: string
+}
+
+export interface ScheduleDay {
+  date: string
+  dayOfWeek: string
+  weather: WeatherType
+  sunrise: string
+  sunset: string
+  shots: ScheduledShot[]
+  totalHours: number
+  city: string
+}
+
+export interface ScheduledShot {
+  shotId: string
+  shotIndex: number
+  startTime: string
+  endTime: string
+  duration: number
+  content: string
+  locationId: string
+  actors: string[]
+  equipment: string[]
+  setupStartTime?: string
+  wrapTime?: string
+  notes?: string
+}
+
+export interface ResourceConflict {
+  type: 'actor' | 'location' | 'equipment'
+  resourceId: string
+  resourceName: string
+  shotA: { shotId: string; shotIndex: number; time: string }
+  shotB: { shotId: string; shotIndex: number; time: string }
+  severity: 'warning' | 'error'
+  description: string
+}
+
+export interface ScheduleConstraint {
+  startDate: string
+  endDate: string
+  workStartTime: string
+  workEndTime: string
+  lunchBreak: { start: string; duration: number }
+  maxShotsPerDay: number
+  minSetupTime: number
+  preferSameLocationGrouping: boolean
+  considerWeather: boolean
+  travelTimeBetweenCities: number
+}
+
+export interface ScheduleState {
+  shots: ShotScheduleInfo[]
+  actors: Actor[]
+  locations: Location[]
+  equipment: Equipment[]
+  scheduleDays: ScheduleDay[]
+  constraints: ScheduleConstraint
+  conflicts: ResourceConflict[]
+  activeView: 'list' | 'calendar' | 'gantt' | 'team'
+  selectedDate: string | null
+  isGenerating: boolean
+  generationProgress: number
+}
+
+export interface ExportOption {
+  format: 'csv' | 'excel' | 'pdf'
+  includeActors: boolean
+  includeEquipment: boolean
+  includeLocations: boolean
+  includeWeather: boolean
+  dailySummary: boolean
+}
+
+export interface TeamMember {
+  id: string
+  name: string
+  role: string
+  department: 'direction' | 'cinematography' | 'sound' | 'art' | 'production' | 'acting'
+  phone: string
+  email: string
+  callTime: string
+  wrapTime: string
+  assignedShots: string[]
+}
+
+export interface CityTravelInfo {
+  fromCity: string
+  toCity: string
+  travelTime: number
+  travelCost: number
+  travelMethod: 'flight' | 'train' | 'car'
+}
