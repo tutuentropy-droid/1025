@@ -1,127 +1,55 @@
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef } from 'react'
 
-export interface HistoryState<T> {
-  past: T[]
-  present: T
-  future: T[]
-}
-
-export interface UseHistoryReturn<T> {
+interface UseHistoryReturn<T> {
   state: T
-  setState: (newState: T | ((prev: T) => T), recordHistory?: boolean) => void
-  undo: () => void
-  redo: () => void
   canUndo: boolean
   canRedo: boolean
-  reset: (initialState: T) => void
+  setState: (newState: T, commit?: boolean) => void
+  reset: (newState: T) => void
+  undo: () => void
+  redo: () => void
 }
 
-const MAX_HISTORY = 100
-
 export function useHistory<T>(initialState: T): UseHistoryReturn<T> {
-  const [history, setHistory] = useState<HistoryState<T>>({
-    past: [],
-    present: initialState,
-    future: [],
-  })
+  const [state, setStateInternal] = useState<T>(initialState)
+  const pastRef = useRef<T[]>([])
+  const futureRef = useRef<T[]>([])
+  const [, forceUpdate] = useState(0)
 
-  const historyRef = useRef(history)
-  historyRef.current = history
+  const canUndo = pastRef.current.length > 0
+  const canRedo = futureRef.current.length > 0
 
-  const setState = useCallback(
-    (newState: T | ((prev: T) => T), recordHistory = true) => {
-      setHistory((prev) => {
-        const resolvedState =
-          typeof newState === 'function' ? (newState as (p: T) => T)(prev.present) : newState
+  const setState = useCallback((newState: T, commit: boolean = true) => {
+    if (commit) {
+      pastRef.current.push(state)
+      futureRef.current = []
+    }
+    setStateInternal(newState)
+    forceUpdate((v) => v + 1)
+  }, [state])
 
-        if (JSON.stringify(resolvedState) === JSON.stringify(prev.present)) {
-          return prev
-        }
-
-        if (!recordHistory) {
-          return { ...prev, present: resolvedState }
-        }
-
-        const newPast = [...prev.past, prev.present]
-        if (newPast.length > MAX_HISTORY) {
-          newPast.shift()
-        }
-
-        return {
-          past: newPast,
-          present: resolvedState,
-          future: [],
-        }
-      })
-    },
-    [],
-  )
+  const reset = useCallback((newState: T) => {
+    pastRef.current = []
+    futureRef.current = []
+    setStateInternal(newState)
+    forceUpdate((v) => v + 1)
+  }, [])
 
   const undo = useCallback(() => {
-    setHistory((prev) => {
-      if (prev.past.length === 0) return prev
-
-      const newPast = [...prev.past]
-      const previous = newPast.pop() as T
-
-      return {
-        past: newPast,
-        present: previous,
-        future: [prev.present, ...prev.future],
-      }
-    })
-  }, [])
+    if (pastRef.current.length === 0) return
+    const previous = pastRef.current.pop()!
+    futureRef.current.push(state)
+    setStateInternal(previous)
+    forceUpdate((v) => v + 1)
+  }, [state])
 
   const redo = useCallback(() => {
-    setHistory((prev) => {
-      if (prev.future.length === 0) return prev
+    if (futureRef.current.length === 0) return
+    const next = futureRef.current.pop()!
+    pastRef.current.push(state)
+    setStateInternal(next)
+    forceUpdate((v) => v + 1)
+  }, [state])
 
-      const newFuture = [...prev.future]
-      const next = newFuture.shift() as T
-
-      return {
-        past: [...prev.past, prev.present],
-        present: next,
-        future: newFuture,
-      }
-    })
-  }, [])
-
-  const reset = useCallback((initialState: T) => {
-    setHistory({
-      past: [],
-      present: initialState,
-      future: [],
-    })
-  }, [])
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0
-      const modifier = isMac ? e.metaKey : e.ctrlKey
-
-      if (modifier && !e.shiftKey && e.key === 'z') {
-        e.preventDefault()
-        undo()
-      }
-
-      if (modifier && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) {
-        e.preventDefault()
-        redo()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [undo, redo])
-
-  return {
-    state: history.present,
-    setState,
-    undo,
-    redo,
-    canUndo: history.past.length > 0,
-    canRedo: history.future.length > 0,
-    reset,
-  }
+  return { state, canUndo, canRedo, setState, reset, undo, redo }
 }

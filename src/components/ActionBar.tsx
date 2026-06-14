@@ -12,15 +12,7 @@ interface ActionBarProps {
   onRedo?: () => void
 }
 
-export function ActionBar({
-  storyboard,
-  onRegenerateAll,
-  onClear,
-  canUndo,
-  canRedo,
-  onUndo,
-  onRedo,
-}: ActionBarProps) {
+export function ActionBar({ storyboard, onRegenerateAll, onClear, canUndo, canRedo, onUndo, onRedo }: ActionBarProps) {
   if (!storyboard || storyboard.shots.length === 0) return null
 
   const handleExport = (format: 'md' | 'json') => {
@@ -31,8 +23,6 @@ export function ActionBar({
     ? getDirectorStyleByType(storyboard.directorStyle)
     : null
 
-  const totalDuration = storyboard.shots.reduce((s, sh) => s + sh.duration, 0)
-
   return (
     <div className="fixed bottom-0 left-0 right-0 z-40 bg-film-indigo/80 backdrop-blur-xl border-t border-white/10">
       <div className="max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
@@ -40,10 +30,7 @@ export function ActionBar({
           <span className="text-2xl">🎞️</span>
           <div>
             <div className="text-sm font-medium text-white">
-              已生成 <span className="text-film-gold">{storyboard.shots.length}</span> 个镜头 ·{' '}
-              <span className="text-film-gold">
-                {Math.floor(totalDuration / 60)}:{String(totalDuration % 60).padStart(2, '0')}
-              </span>
+              已生成 <span className="text-film-gold">{storyboard.shots.length}</span> 个镜头
             </div>
             <div className="text-xs text-gray-400 flex items-center gap-2">
               <span>{new Date(storyboard.createdAt).toLocaleTimeString()}</span>
@@ -61,40 +48,36 @@ export function ActionBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {(onUndo || onRedo) && (
-            <>
-              <button
-                onClick={onUndo}
-                disabled={!canUndo}
-                className={`px-3 py-2 text-sm rounded-lg border transition-all flex items-center gap-1.5 ${
-                  canUndo
-                    ? 'bg-white/10 hover:bg-film-gold/20 border-white/10 hover:border-film-gold/40 text-gray-200 hover:text-film-gold'
-                    : 'bg-white/5 border-white/5 text-gray-600 cursor-not-allowed'
-                }`}
-                title="撤销 (Ctrl/Cmd+Z)"
-              >
-                <span>↩️</span>
-                撤销
-              </button>
-
-              <button
-                onClick={onRedo}
-                disabled={!canRedo}
-                className={`px-3 py-2 text-sm rounded-lg border transition-all flex items-center gap-1.5 ${
-                  canRedo
-                    ? 'bg-white/10 hover:bg-film-gold/20 border-white/10 hover:border-film-gold/40 text-gray-200 hover:text-film-gold'
-                    : 'bg-white/5 border-white/5 text-gray-600 cursor-not-allowed'
-                }`}
-                title="重做 (Ctrl/Cmd+Shift+Z)"
-              >
-                <span>↪️</span>
-                重做
-              </button>
-
-              <div className="w-px h-6 bg-white/10 mx-1" />
-            </>
+          {onUndo && (
+            <button
+              onClick={onUndo}
+              disabled={!canUndo}
+              className={`px-3 py-2 text-sm rounded-lg border transition-all flex items-center gap-1.5 ${
+                canUndo
+                  ? 'bg-white/10 hover:bg-white/15 border-white/10 hover:border-white/20 text-gray-200 hover:text-white'
+                  : 'bg-white/5 border-white/5 text-gray-600 cursor-not-allowed'
+              }`}
+              title="撤销"
+            >
+              <span>↩️</span>
+              撤销
+            </button>
           )}
-
+          {onRedo && (
+            <button
+              onClick={onRedo}
+              disabled={!canRedo}
+              className={`px-3 py-2 text-sm rounded-lg border transition-all flex items-center gap-1.5 ${
+                canRedo
+                  ? 'bg-white/10 hover:bg-white/15 border-white/10 hover:border-white/20 text-gray-200 hover:text-white'
+                  : 'bg-white/5 border-white/5 text-gray-600 cursor-not-allowed'
+              }`}
+              title="重做"
+            >
+              <span>↪️</span>
+              重做
+            </button>
+          )}
           <button
             onClick={onRegenerateAll}
             className="px-4 py-2 text-sm rounded-lg bg-white/10 hover:bg-white/15 text-gray-200 border border-white/10 hover:border-white/20 transition-all flex items-center gap-2"

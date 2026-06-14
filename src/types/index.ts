@@ -98,9 +98,31 @@ export interface Shot {
   emotionIntensity: number
 }
 
+export type TrackType = 'visual' | 'dialogue' | 'bgm' | 'sfx'
+
+export interface TrackItem {
+  id: string
+  shotId: string
+  trackType: TrackType
+  startTime: number
+  duration: number
+  content: string
+  color: string
+  locked: boolean
+  muted: boolean
+}
+
+export interface MultiTrackState {
+  visual: TrackItem[]
+  dialogue: TrackItem[]
+  bgm: TrackItem[]
+  sfx: TrackItem[]
+}
+
 export interface Storyboard {
   shots: Shot[]
   originalText: string
   createdAt: Date
   directorStyle: DirectorStyleType
+  multiTrack?: MultiTrackState
 }

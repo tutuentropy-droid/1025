@@ -1,11 +1,12 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import type { Storyboard, DirectorStyleType } from '@/types'
+import type { Shot, Storyboard, DirectorStyleType, MultiTrackState } from '@/types'
 import {
   generateStoryboard,
   regenerateShot,
   applyStyleToStoryboard,
   deleteShot as deleteShotService,
 } from '@/services/storyboardGenerator'
+import { generateMultiTrackFromShots } from '@/services/multiTrackGenerator'
 import { Header } from '@/components/Header'
 import { TextInputArea } from '@/components/TextInputArea'
 import { DirectorStyleSelector } from '@/components/DirectorStyleSelector'
@@ -14,6 +15,7 @@ import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { ActionBar } from '@/components/ActionBar'
 import { StoryTimeline } from '@/components/StoryTimeline'
 import { EmotionChart } from '@/components/EmotionChart'
+import { MultiTrackEditor } from '@/components/MultiTrackEditor'
 import { useHistory } from '@/hooks/useHistory'
 
 export function App() {
@@ -23,7 +25,8 @@ export function App() {
   const [activeShotId, setActiveShotId] = useState<string | null>(null)
   const [directorStyle, setDirectorStyle] = useState<DirectorStyleType>('none')
   const [styleTransitioning, setStyleTransitioning] = useState(false)
-  const [viewMode, setViewMode] = useState<'grid' | 'timeline' | 'both'>('both')
+  const [viewMode, setViewMode] = useState<'grid' | 'timeline' | 'both' | 'multitrack'>('both')
+  const [multiTrack, setMultiTrack] = useState<MultiTrackState | null>(null)
 
   const history = useHistory<Storyboard | null>(null)
   const storyboard = history.state
@@ -146,6 +149,29 @@ export function App() {
     [],
   )
 
+  useEffect(() => {
+    if (storyboard && storyboard.shots.length > 0) {
+      const newMt = generateMultiTrackFromShots(storyboard.shots)
+      setMultiTrack(newMt)
+    } else {
+      setMultiTrack(null)
+    }
+  }, [storyboard?.shots.map((s: Shot) => s.id + ':' + s.duration + ':' + s.index).join('|')])
+
+  const handleMultiTrackChange = useCallback(
+    (mt: MultiTrackState) => {
+      setMultiTrack(mt)
+    },
+    [],
+  )
+
+  const handleMultiTrackChangeCommit = useCallback(
+    (mt: MultiTrackState) => {
+      setMultiTrack(mt)
+    },
+    [],
+  )
+
   const handleRegenerateAll = useCallback(() => {
     if (!inputText.trim()) return
 
@@ -245,9 +271,10 @@ export function App() {
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <div className="flex items-center gap-2 bg-white/5 rounded-lg p-1 border border-white/10">
                     {([
-                      { k: 'both', label: '📊 全部视图', icon: '📊' },
-                      { k: 'timeline', label: '⏱️ 时间轴', icon: '⏱️' },
-                      { k: 'grid', label: '🎞️ 卡片视图', icon: '🎞️' },
+                      { k: 'both', label: '📊 全部视图' },
+                      { k: 'timeline', label: '⏱️ 时间轴' },
+                      { k: 'multitrack', label: '🎛️ 多轨编辑' },
+                      { k: 'grid', label: '🎞️ 卡片视图' },
                     ] as const).map((opt) => (
                       <button
                         key={opt.k}
@@ -295,7 +322,7 @@ export function App() {
               </div>
             )}
 
-            {hasContent && (viewMode === 'both' || viewMode === 'timeline') && (
+            {hasContent && (viewMode === 'both' || viewMode === 'timeline' || viewMode === 'multitrack') && (
               <section className="max-w-6xl mx-auto px-6 mb-6">
                 <EmotionChart
                   shots={storyboard!.shots}
@@ -315,6 +342,19 @@ export function App() {
                   onActiveShotChange={setActiveShotId}
                   onDeleteShot={handleDeleteShot}
                   onRegenerateShot={handleRegenerateShot}
+                />
+              </section>
+            )}
+
+            {hasContent && (viewMode === 'both' || viewMode === 'multitrack') && multiTrack && (
+              <section className="max-w-6xl mx-auto px-6 mb-6">
+                <MultiTrackEditor
+                  multiTrack={multiTrack}
+                  shots={storyboard!.shots}
+                  onChange={handleMultiTrackChange}
+                  onChangeCommit={handleMultiTrackChangeCommit}
+                  activeShotId={activeShotId}
+                  onActiveShotChange={setActiveShotId}
                 />
               </section>
             )}
