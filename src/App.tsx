@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import type { Shot, Storyboard, DirectorStyleType, MultiTrackState } from '@/types'
+import type { Shot, Storyboard, DirectorStyleType, MultiTrackState, NonlinearNarrativeState } from '@/types'
 import {
   generateStoryboard,
   regenerateShot,
@@ -7,6 +7,7 @@ import {
   deleteShot as deleteShotService,
 } from '@/services/storyboardGenerator'
 import { generateMultiTrackFromShots } from '@/services/multiTrackGenerator'
+import { createInitialNarrativeState } from '@/services/nonlinearNarrative'
 import { Header } from '@/components/Header'
 import { TextInputArea } from '@/components/TextInputArea'
 import { DirectorStyleSelector } from '@/components/DirectorStyleSelector'
@@ -16,6 +17,7 @@ import { ActionBar } from '@/components/ActionBar'
 import { StoryTimeline } from '@/components/StoryTimeline'
 import { EmotionChart } from '@/components/EmotionChart'
 import { MultiTrackEditor } from '@/components/MultiTrackEditor'
+import { NonlinearNarrativeEditor } from '@/components/NonlinearNarrativeEditor'
 import { useHistory } from '@/hooks/useHistory'
 
 export function App() {
@@ -25,8 +27,9 @@ export function App() {
   const [activeShotId, setActiveShotId] = useState<string | null>(null)
   const [directorStyle, setDirectorStyle] = useState<DirectorStyleType>('none')
   const [styleTransitioning, setStyleTransitioning] = useState(false)
-  const [viewMode, setViewMode] = useState<'grid' | 'timeline' | 'both' | 'multitrack'>('both')
+  const [viewMode, setViewMode] = useState<'grid' | 'timeline' | 'both' | 'multitrack' | 'narrative'>('both')
   const [multiTrack, setMultiTrack] = useState<MultiTrackState | null>(null)
+  const [narrativeState, setNarrativeState] = useState<NonlinearNarrativeState | null>(null)
 
   const history = useHistory<Storyboard | null>(null)
   const storyboard = history.state
@@ -158,6 +161,15 @@ export function App() {
     }
   }, [storyboard?.shots.map((s: Shot) => s.id + ':' + s.duration + ':' + s.index).join('|')])
 
+  useEffect(() => {
+    if (storyboard && storyboard.shots.length > 0) {
+      const newNs = createInitialNarrativeState(storyboard.shots)
+      setNarrativeState(newNs)
+    } else {
+      setNarrativeState(null)
+    }
+  }, [storyboard?.shots.map((s: Shot) => s.id).join('|')])
+
   const handleMultiTrackChange = useCallback(
     (mt: MultiTrackState) => {
       setMultiTrack(mt)
@@ -269,11 +281,12 @@ export function App() {
             {hasContent && (
               <div className="max-w-6xl mx-auto px-6 mb-4">
                 <div className="flex items-center justify-between flex-wrap gap-3">
-                  <div className="flex items-center gap-2 bg-white/5 rounded-lg p-1 border border-white/10">
+                  <div className="flex items-center gap-2 bg-white/5 rounded-lg p-1 border border-white/10 flex-wrap">
                     {([
                       { k: 'both', label: '📊 全部视图' },
                       { k: 'timeline', label: '⏱️ 时间轴' },
                       { k: 'multitrack', label: '🎛️ 多轨编辑' },
+                      { k: 'narrative', label: '🔄 非线性叙事' },
                       { k: 'grid', label: '🎞️ 卡片视图' },
                     ] as const).map((opt) => (
                       <button
@@ -353,6 +366,19 @@ export function App() {
                   shots={storyboard!.shots}
                   onChange={handleMultiTrackChange}
                   onChangeCommit={handleMultiTrackChangeCommit}
+                  activeShotId={activeShotId}
+                  onActiveShotChange={setActiveShotId}
+                />
+              </section>
+            )}
+
+            {hasContent && viewMode === 'narrative' && narrativeState && (
+              <section className="max-w-7xl mx-auto px-6 mb-6">
+                <NonlinearNarrativeEditor
+                  shots={storyboard!.shots}
+                  narrativeState={narrativeState}
+                  onChange={setNarrativeState}
+                  onChangeCommit={setNarrativeState}
                   activeShotId={activeShotId}
                   onActiveShotChange={setActiveShotId}
                 />

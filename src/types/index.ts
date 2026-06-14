@@ -126,3 +126,56 @@ export interface Storyboard {
   directorStyle: DirectorStyleType
   multiTrack?: MultiTrackState
 }
+
+export type NarrativeModeType = 'linear' | 'flashback' | 'in media res' | 'nonlinear' | 'multiple timelines'
+
+export interface Act {
+  id: string
+  label: string
+  description: string
+  color: string
+  shotIds: string[]
+  collapsed?: boolean
+}
+
+export interface TimelineShot {
+  shotId: string
+  realTimeIndex: number
+  viewingOrderIndex: number
+  realTimeOffset: number
+  viewingOffset: number
+  actId?: string
+}
+
+export interface NonlinearNarrativeState {
+  mode: NarrativeModeType
+  timelineShots: TimelineShot[]
+  acts: Act[]
+  activeTimeline: 'real' | 'viewing' | 'both'
+}
+
+export interface AudiencePathNode {
+  id: string
+  shotId: string
+  label: string
+  x: number
+  y: number
+  type: 'reveal' | 'mystery' | 'turning point' | 'climax' | 'resolution' | 'normal'
+  understandingLevel: number
+  emotionalIntensity: number
+}
+
+export interface AudiencePathConnection {
+  from: string
+  to: string
+  type: 'chronological' | 'causal' | 'thematic' | 'flashback'
+  curved?: boolean
+}
+
+export interface AudienceUnderstandingPath {
+  nodes: AudiencePathNode[]
+  connections: AudiencePathConnection[]
+  overallComplexity: number
+  mysteryScore: number
+  satisfactionScore: number
+}
