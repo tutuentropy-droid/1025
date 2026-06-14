@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import type { Shot, CharacterState, CharacterEmotionType, ActorStateSystemState } from '@/types'
 import {
   getCharacterStateAtShot,
@@ -25,15 +25,30 @@ export function CharacterStatePanel({
   actorState,
   onChange,
   activeShotId,
-  onActiveShotChange: _onActiveShotChange,
+  onActiveShotChange,
 }: CharacterStatePanelProps) {
   const [selectedCharId, setSelectedCharId] = useState<string | null>(null)
   const [editingShotId, setEditingShotId] = useState<string | null>(null)
   const [editDraft, setEditDraft] = useState<CharacterState | null>(null)
+  const [internalShotId, setInternalShotId] = useState<string | null>(shots.length > 0 ? shots[0].id : null)
+
+  useEffect(() => {
+    if (actorState.characters.length > 0 && !selectedCharId) {
+      setSelectedCharId(actorState.characters[0].id)
+    }
+  }, [actorState.characters, selectedCharId])
+
+  useEffect(() => {
+    if (shots.length > 0 && !internalShotId && !activeShotId) {
+      setInternalShotId(shots[0].id)
+    }
+  }, [shots, internalShotId, activeShotId])
+
+  const currentActiveShotId = activeShotId ?? internalShotId
 
   const activeShot = useMemo(
-    () => shots.find((s) => s.id === activeShotId),
-    [shots, activeShotId],
+    () => shots.find((s) => s.id === currentActiveShotId),
+    [shots, currentActiveShotId],
   )
 
   const charactersInActiveShot = useMemo(() => {
@@ -56,10 +71,19 @@ export function CharacterStatePanel({
     return actorState.stateChanges.filter((sc) => sc.characterId === selectedCharId)
   }, [actorState.stateChanges, selectedCharId])
 
+  const handleShotSelect = (shotId: string) => {
+    setInternalShotId(shotId)
+    if (onActiveShotChange) {
+      onActiveShotChange(shotId)
+    }
+    setEditingShotId(null)
+    setEditDraft(null)
+  }
+
   const handleStartEdit = () => {
     if (!currentState) return
     setEditDraft({ ...currentState })
-    setEditingShotId(activeShotId)
+    setEditingShotId(currentActiveShotId)
   }
 
   const handleCancelEdit = () => {
@@ -94,7 +118,7 @@ export function CharacterStatePanel({
     setEditingShotId(null)
   }
 
-  const displayState = editingShotId === activeShotId && editDraft ? editDraft : currentState
+  const displayState = editingShotId === currentActiveShotId && editDraft ? editDraft : currentState
 
   return (
     <div className="bg-white/5 backdrop-blur-lg border border-white/10 rounded-2xl overflow-hidden">
@@ -116,9 +140,41 @@ export function CharacterStatePanel({
           </div>
         ) : (
           <div className="flex gap-4">
-            <div className="w-48 flex-shrink-0">
-              <h4 className="text-xs text-gray-400 mb-2 font-medium">角色列表</h4>
-              <div className="space-y-1.5">
+            <div className="w-64 flex-shrink-0">
+              <div className="mb-4">
+                <h4 className="text-xs text-gray-400 mb-2 font-medium">选择镜头</h4>
+                <div className="relative">
+                  <select
+                    value={currentActiveShotId ?? ''}
+                    onChange={(e) => handleShotSelect(e.target.value)}
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-film-gold/50 appearance-none pr-8"
+                  >
+                    {shots.map((shot) => {
+                      const charsInShot = actorState.characters.filter((c) =>
+                        shot.content.includes(c.name),
+                      )
+                      return (
+                        <option key={shot.id} value={shot.id} className="bg-film-indigo">
+                          #{shot.index + 1} {charsInShot.length > 0 ? `[${charsInShot.map((c) => c.name).join('、')}] ` : ''}
+                          {shot.content.slice(0, 18)}
+                          {shot.content.length > 18 ? '...' : ''}
+                        </option>
+                      )
+                    })}
+                  </select>
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500 text-xs">
+                    ▼
+                  </div>
+                </div>
+              </div>
+
+              <div className="mb-2 flex items-center justify-between">
+                <h4 className="text-xs text-gray-400 font-medium">角色列表</h4>
+                <span className="text-[10px] text-gray-500">
+                  共 {actorState.characters.length} 人
+                </span>
+              </div>
+              <div className="space-y-1.5 mb-4">
                 {actorState.characters.map((char) => {
                   const appears = activeShot ? activeShot.content.includes(char.name) : false
                   return (
@@ -147,15 +203,35 @@ export function CharacterStatePanel({
               </div>
 
               {activeShot && (
-                <div className="mt-4 p-3 rounded-lg bg-white/5 border border-white/5">
-                  <p className="text-[10px] text-gray-400">
-                    当前镜头 #{activeShot.index + 1}
-                  </p>
+                <div className="p-3 rounded-lg bg-white/5 border border-white/5">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[10px] text-gray-400">
+                      当前镜头 #{activeShot.index + 1}
+                    </p>
+                    {charactersInActiveShot.length > 0 && (
+                      <div className="flex -space-x-1">
+                        {charactersInActiveShot.slice(0, 3).map((c) => (
+                          <span
+                            key={c.id}
+                            className="w-4 h-4 rounded-full border border-film-indigo flex items-center justify-center text-[8px] font-bold text-black"
+                            style={{ backgroundColor: c.color }}
+                          >
+                            {c.name[0]}
+                          </span>
+                        ))}
+                        {charactersInActiveShot.length > 3 && (
+                          <span className="text-[9px] text-gray-500 ml-1">
+                            +{charactersInActiveShot.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
                   <p className="text-xs text-gray-300 mt-1 line-clamp-3">
                     {activeShot.content}
                   </p>
                   <p className="text-[10px] text-gray-500 mt-2">
-                    出场角色: {charactersInActiveShot.length > 0 ? charactersInActiveShot.map((c) => c.name).join('、') : '无'}
+                    出场: {charactersInActiveShot.length > 0 ? charactersInActiveShot.map((c) => c.name).join('、') : '无'}
                   </p>
                 </div>
               )}
