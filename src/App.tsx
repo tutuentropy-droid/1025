@@ -23,6 +23,8 @@ import { ActorStateSystem } from '@/components/ActorStateSystem'
 import { DirectorModePanel } from '@/components/DirectorModePanel'
 import { RiskWarningPanel } from '@/components/RiskWarningPanel'
 import { SnapshotManager } from '@/components/SnapshotManager'
+import { BudgetSystem } from '@/components/BudgetSystem'
+import { BudgetComparisonView } from '@/components/BudgetComparisonView'
 import { useHistory } from '@/hooks/useHistory'
 import { useDirectorMode } from '@/hooks/useDirectorMode'
 
@@ -33,10 +35,11 @@ export function App() {
   const [activeShotId, setActiveShotId] = useState<string | null>(null)
   const [directorStyle, setDirectorStyle] = useState<DirectorStyleType>('none')
   const [styleTransitioning, setStyleTransitioning] = useState(false)
-  const [viewMode, setViewMode] = useState<'grid' | 'timeline' | 'both' | 'multitrack' | 'narrative' | 'actorState'>('both')
+  const [viewMode, setViewMode] = useState<'grid' | 'timeline' | 'both' | 'multitrack' | 'narrative' | 'actorState' | 'budget'>('both')
   const [multiTrack, setMultiTrack] = useState<MultiTrackState | null>(null)
   const [narrativeState, setNarrativeState] = useState<NonlinearNarrativeState | null>(null)
   const [actorState, setActorState] = useState<ActorStateSystemState | null>(null)
+  const [showBudgetComparison, setShowBudgetComparison] = useState(false)
 
   const history = useHistory<Storyboard | null>(null)
   const storyboard = history.state
@@ -322,6 +325,7 @@ export function App() {
                       { k: 'multitrack', label: '🎛️ 多轨编辑' },
                       { k: 'narrative', label: '🔄 非线性叙事' },
                       { k: 'actorState', label: '🎭 演员状态' },
+                      { k: 'budget', label: '💰 预算系统' },
                       { k: 'grid', label: '🎞️ 卡片视图' },
                     ] as const).map((opt) => (
                       <button
@@ -451,6 +455,17 @@ export function App() {
                     </section>
                   )}
 
+                  {hasContent && viewMode === 'budget' && (
+                    <section className="mb-6">
+                      <BudgetSystem
+                        shots={storyboard!.shots}
+                        onShotClick={handleChartShotClick}
+                        activeShotId={activeShotId}
+                        onShowComparison={() => setShowBudgetComparison(true)}
+                      />
+                    </section>
+                  )}
+
                   {(viewMode === 'both' || viewMode === 'grid') && (
                     <ShotGrid
                       storyboard={storyboard}
@@ -520,6 +535,17 @@ export function App() {
           onRedo={handleRedo}
         />
       </div>
+
+      {showBudgetComparison && storyboard && (
+        <BudgetComparisonView
+          currentStoryboard={storyboard}
+          onClose={() => setShowBudgetComparison(false)}
+          onSelectStoryboard={(sb) => {
+            history.setState(sb)
+            setDirectorStyle(sb.directorStyle)
+          }}
+        />
+      )}
     </div>
   )
 }

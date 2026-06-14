@@ -289,3 +289,78 @@ export interface DirectorModeState {
   snapshots: DirectorSnapshot[]
   activeSnapshotId: string | null
 }
+
+export type SceneScaleType = 'small' | 'medium' | 'large' | 'epic'
+
+export type LightingDemandType = 'basic' | 'standard' | 'professional' | 'cinematic'
+
+export type CostumeComplexityType = 'simple' | 'moderate' | 'complex' | 'elaborate'
+
+export type VFXDemandType = 'none' | 'minimal' | 'moderate' | 'heavy'
+
+export interface ShotBudgetFactors {
+  actorCount: number
+  sceneScale: SceneScaleType
+  lightingDemand: LightingDemandType
+  costumeComplexity: CostumeComplexityType
+  vfxDemand: VFXDemandType
+}
+
+export interface ShotBudgetBreakdown {
+  actorCost: number
+  locationCost: number
+  lightingCost: number
+  costumeCost: number
+  vfxCost: number
+  crewCost: number
+  equipmentCost: number
+}
+
+export interface ShotBudget {
+  shotId: string
+  shotIndex: number
+  factors: ShotBudgetFactors
+  breakdown: ShotBudgetBreakdown
+  total: number
+}
+
+export interface BudgetTrendPoint {
+  shotIndex: number
+  cumulativeBudget: number
+  shotBudget: number
+  timestamp: number
+}
+
+export interface BudgetSuggestion {
+  id: string
+  type: 'actor' | 'location' | 'lighting' | 'costume' | 'vfx' | 'crew'
+  description: string
+  currentCost: number
+  suggestedCost: number
+  savings: number
+  impact: 'low' | 'medium' | 'high'
+  shotIds: string[]
+}
+
+export interface BudgetState {
+  shotBudgets: ShotBudget[]
+  totalBudget: number
+  budgetLimit: number | null
+  trendHistory: BudgetTrendPoint[]
+  suggestions: BudgetSuggestion[]
+  isOverBudget: boolean
+  overBudgetAmount: number
+}
+
+export interface BudgetComparisonItem {
+  id: string
+  name: string
+  storyboard: Storyboard
+  budgetState: BudgetState
+  createdAt: number
+}
+
+export interface BudgetComparisonState {
+  items: BudgetComparisonItem[]
+  activeItemIds: string[]
+}
