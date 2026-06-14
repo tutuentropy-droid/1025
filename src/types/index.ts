@@ -234,3 +234,58 @@ export interface ActorStateSystemState {
   stateChanges: CharacterStateChange[]
   relationships: CharacterRelationship[]
 }
+
+export type DirectorChangeType =
+  | 'removeCharacter'
+  | 'replaceScene'
+  | 'modifyDialogue'
+  | 'reorderShots'
+  | 'modifyShotContent'
+  | 'modifyEmotion'
+  | 'modifyShotSize'
+
+export interface DirectorChangeAction {
+  id: string
+  type: DirectorChangeType
+  shotId?: string
+  timestamp: number
+  description: string
+  metadata: Record<string, any>
+}
+
+export type ImpactSeverity = 'low' | 'medium' | 'high' | 'critical'
+
+export interface ImpactedShot {
+  shotId: string
+  shotIndex: number
+  reasons: string[]
+  severity: ImpactSeverity
+  suggestion?: string
+}
+
+export interface DirectorChangeAnalysis {
+  changes: DirectorChangeAction[]
+  impactedShots: ImpactedShot[]
+  overallRisk: ImpactSeverity
+  summary: string
+  suggestedAdjustments: string[]
+  continuityWarnings: string[]
+}
+
+export interface DirectorSnapshot {
+  id: string
+  name: string
+  timestamp: number
+  storyboard: Storyboard
+  changes: DirectorChangeAction[]
+  note?: string
+}
+
+export interface DirectorModeState {
+  isActive: boolean
+  baselineStoryboard: Storyboard | null
+  changes: DirectorChangeAction[]
+  analysis: DirectorChangeAnalysis | null
+  snapshots: DirectorSnapshot[]
+  activeSnapshotId: string | null
+}

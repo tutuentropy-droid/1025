@@ -20,7 +20,11 @@ import { EmotionChart } from '@/components/EmotionChart'
 import { MultiTrackEditor } from '@/components/MultiTrackEditor'
 import { NonlinearNarrativeEditor } from '@/components/NonlinearNarrativeEditor'
 import { ActorStateSystem } from '@/components/ActorStateSystem'
+import { DirectorModePanel } from '@/components/DirectorModePanel'
+import { RiskWarningPanel } from '@/components/RiskWarningPanel'
+import { SnapshotManager } from '@/components/SnapshotManager'
 import { useHistory } from '@/hooks/useHistory'
+import { useDirectorMode } from '@/hooks/useDirectorMode'
 
 export function App() {
   const [inputText, setInputText] = useState('')
@@ -36,6 +40,24 @@ export function App() {
 
   const history = useHistory<Storyboard | null>(null)
   const storyboard = history.state
+
+  const directorModeHook = useDirectorMode(storyboard, (sb) => history.setState(sb))
+  const {
+    directorMode,
+    toggleDirectorMode,
+    removeCharacter,
+    replaceScene,
+    modifyDialogue,
+    reorderShots,
+    runAnalysis,
+    createSnapshot,
+    restoreSnapshot,
+    deleteSnapshot,
+    revertToBaseline,
+    allCharacters,
+    allScenes,
+    getShotDialogues,
+  } = directorModeHook
 
   const generateTimerRef = useRef<number | null>(null)
   const styleTimerRef = useRef<number | null>(null)
@@ -291,7 +313,7 @@ export function App() {
         ) : (
           <>
             {hasContent && (
-              <div className="max-w-6xl mx-auto px-6 mb-4">
+              <div className="max-w-7xl mx-auto px-6 mb-4">
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <div className="flex items-center gap-2 bg-white/5 rounded-lg p-1 border border-white/10 flex-wrap">
                     {([
@@ -314,6 +336,22 @@ export function App() {
                         {opt.label}
                       </button>
                     ))}
+                    <div className="w-px h-6 bg-white/10 mx-1" />
+                    <button
+                      onClick={toggleDirectorMode}
+                      disabled={!hasContent}
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${
+                        directorMode.isActive
+                          ? 'bg-film-gold text-film-indigo'
+                          : hasContent
+                          ? 'text-gray-400 hover:text-white hover:bg-white/5'
+                          : 'text-gray-600 cursor-not-allowed'
+                      }`}
+                      title="导演临场改戏模式"
+                    >
+                      <span>🎬</span>
+                      导演模式
+                    </button>
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -348,80 +386,127 @@ export function App() {
               </div>
             )}
 
-            {hasContent && (viewMode === 'both' || viewMode === 'timeline' || viewMode === 'multitrack') && (
-              <section className="max-w-6xl mx-auto px-6 mb-6">
-                <EmotionChart
-                  shots={storyboard!.shots}
-                  onShotClick={handleChartShotClick}
-                  activeShotId={activeShotId}
-                />
-              </section>
-            )}
+            <div className={`${hasContent && directorMode.isActive ? 'max-w-[1400px]' : 'max-w-6xl'} mx-auto px-6 transition-all duration-300`}>
+              <div className="flex gap-6">
+                <div className={`flex-1 min-w-0 ${directorMode.isActive ? '' : ''}`}>
+                  {hasContent && (viewMode === 'both' || viewMode === 'timeline' || viewMode === 'multitrack') && (
+                    <section className="mb-6">
+                      <EmotionChart
+                        shots={storyboard!.shots}
+                        onShotClick={handleChartShotClick}
+                        activeShotId={activeShotId}
+                      />
+                    </section>
+                  )}
 
-            {hasContent && (viewMode === 'both' || viewMode === 'timeline') && (
-              <section className="max-w-6xl mx-auto px-6 mb-6">
-                <StoryTimeline
-                  storyboard={storyboard!}
-                  onChange={handleTimelineChange}
-                  onChangeCommit={handleTimelineChangeCommit}
-                  activeShotId={activeShotId}
-                  onActiveShotChange={setActiveShotId}
-                  onDeleteShot={handleDeleteShot}
-                  onRegenerateShot={handleRegenerateShot}
-                />
-              </section>
-            )}
+                  {hasContent && (viewMode === 'both' || viewMode === 'timeline') && (
+                    <section className="mb-6">
+                      <StoryTimeline
+                        storyboard={storyboard!}
+                        onChange={handleTimelineChange}
+                        onChangeCommit={handleTimelineChangeCommit}
+                        activeShotId={activeShotId}
+                        onActiveShotChange={setActiveShotId}
+                        onDeleteShot={handleDeleteShot}
+                        onRegenerateShot={handleRegenerateShot}
+                      />
+                    </section>
+                  )}
 
-            {hasContent && (viewMode === 'both' || viewMode === 'multitrack') && multiTrack && (
-              <section className="max-w-6xl mx-auto px-6 mb-6">
-                <MultiTrackEditor
-                  multiTrack={multiTrack}
-                  shots={storyboard!.shots}
-                  onChange={handleMultiTrackChange}
-                  onChangeCommit={handleMultiTrackChangeCommit}
-                  activeShotId={activeShotId}
-                  onActiveShotChange={setActiveShotId}
-                />
-              </section>
-            )}
+                  {hasContent && (viewMode === 'both' || viewMode === 'multitrack') && multiTrack && (
+                    <section className="mb-6">
+                      <MultiTrackEditor
+                        multiTrack={multiTrack}
+                        shots={storyboard!.shots}
+                        onChange={handleMultiTrackChange}
+                        onChangeCommit={handleMultiTrackChangeCommit}
+                        activeShotId={activeShotId}
+                        onActiveShotChange={setActiveShotId}
+                      />
+                    </section>
+                  )}
 
-            {hasContent && viewMode === 'narrative' && narrativeState && (
-              <section className="max-w-7xl mx-auto px-6 mb-6">
-                <NonlinearNarrativeEditor
-                  shots={storyboard!.shots}
-                  narrativeState={narrativeState}
-                  onChange={setNarrativeState}
-                  onChangeCommit={setNarrativeState}
-                  activeShotId={activeShotId}
-                  onActiveShotChange={setActiveShotId}
-                />
-              </section>
-            )}
+                  {hasContent && viewMode === 'narrative' && narrativeState && (
+                    <section className="mb-6">
+                      <NonlinearNarrativeEditor
+                        shots={storyboard!.shots}
+                        narrativeState={narrativeState}
+                        onChange={setNarrativeState}
+                        onChangeCommit={setNarrativeState}
+                        activeShotId={activeShotId}
+                        onActiveShotChange={setActiveShotId}
+                      />
+                    </section>
+                  )}
 
-            {hasContent && viewMode === 'actorState' && actorState && (
-              <section className="max-w-7xl mx-auto px-6 mb-6">
-                <ActorStateSystem
-                  shots={storyboard!.shots}
-                  actorState={actorState}
-                  onChange={setActorState}
-                  activeShotId={activeShotId}
-                  onActiveShotChange={setActiveShotId}
-                />
-              </section>
-            )}
+                  {hasContent && viewMode === 'actorState' && actorState && (
+                    <section className="mb-6">
+                      <ActorStateSystem
+                        shots={storyboard!.shots}
+                        actorState={actorState}
+                        onChange={setActorState}
+                        activeShotId={activeShotId}
+                        onActiveShotChange={setActiveShotId}
+                      />
+                    </section>
+                  )}
 
-            {viewMode === 'both' || viewMode === 'grid' ? (
-              <ShotGrid
-                storyboard={storyboard}
-                expandedShotId={expandedShotId}
-                onToggleShot={handleToggleShot}
-                onRegenerateShot={handleRegenerateShot}
-                activeShotId={activeShotId}
-                onActiveShotChange={setActiveShotId}
-                onDeleteShot={handleDeleteShot}
-                actorState={actorState}
-              />
-            ) : null}
+                  {(viewMode === 'both' || viewMode === 'grid') && (
+                    <ShotGrid
+                      storyboard={storyboard}
+                      expandedShotId={expandedShotId}
+                      onToggleShot={handleToggleShot}
+                      onRegenerateShot={handleRegenerateShot}
+                      activeShotId={activeShotId}
+                      onActiveShotChange={setActiveShotId}
+                      onDeleteShot={handleDeleteShot}
+                      actorState={actorState}
+                    />
+                  )}
+                </div>
+
+                {directorMode.isActive && hasContent && (
+                  <aside className="w-80 flex-shrink-0 space-y-4">
+                    <DirectorModePanel
+                      isActive={directorMode.isActive}
+                      storyboard={storyboard}
+                      changes={directorMode.changes}
+                      characters={allCharacters}
+                      scenes={allScenes}
+                      onToggle={toggleDirectorMode}
+                      onRemoveCharacter={removeCharacter}
+                      onReplaceScene={replaceScene}
+                      onModifyDialogue={modifyDialogue}
+                      onReorderShots={reorderShots}
+                      onRunAnalysis={runAnalysis}
+                      getShotDialogues={getShotDialogues}
+                      activeShotId={activeShotId}
+                      onShotSelect={setActiveShotId}
+                    />
+
+                    {directorMode.analysis && (
+                      <RiskWarningPanel
+                        analysis={directorMode.analysis}
+                        onShotClick={(id) => {
+                          setActiveShotId(id)
+                          setExpandedShotId(id)
+                        }}
+                      />
+                    )}
+
+                    <SnapshotManager
+                      snapshots={directorMode.snapshots}
+                      activeSnapshotId={directorMode.activeSnapshotId}
+                      onCreateSnapshot={createSnapshot}
+                      onRestoreSnapshot={restoreSnapshot}
+                      onDeleteSnapshot={deleteSnapshot}
+                      onRevertToBaseline={revertToBaseline}
+                      hasChanges={directorMode.changes.length > 0}
+                    />
+                  </aside>
+                )}
+              </div>
+            </div>
           </>
         )}
 

@@ -1,8 +1,4 @@
-import { useState, useMemo } from 'react'
 import type { Shot, ActorStateSystemState } from '@/types'
-import { CharacterStatePanel } from './CharacterStatePanel'
-import { CharacterTimeline } from './CharacterTimeline'
-import { CharacterRelationshipGraph } from './CharacterRelationshipGraph'
 
 interface ActorStateSystemProps {
   shots: Shot[]
@@ -12,111 +8,58 @@ interface ActorStateSystemProps {
   onActiveShotChange: (id: string | null) => void
 }
 
-type SubView = 'state' | 'timeline' | 'relationship'
-
 export function ActorStateSystem({
-  shots,
+  shots: _shots,
   actorState,
-  onChange,
-  activeShotId,
-  onActiveShotChange,
+  onChange: _onChange,
+  activeShotId: _activeShotId,
+  onActiveShotChange: _onActiveShotChange,
 }: ActorStateSystemProps) {
-  const [subView, setSubView] = useState<SubView>('state')
-
-  const stats = useMemo(() => {
-    const charCount = actorState.characters.length
-    const changeCount = actorState.stateChanges.length
-    const relCount = actorState.relationships.length
-    const injuredChars = actorState.characters.filter((c) => {
-      const hasChange = actorState.stateChanges.find(
-        (sc) => sc.characterId === c.id && sc.newState.injury !== '无',
-      )
-      return !!hasChange
-    }).length
-
-    return { charCount, changeCount, relCount, injuredChars }
-  }, [actorState, shots])
-
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <h2 className="text-lg font-serif font-semibold text-white flex items-center gap-2">
-            <span>🎭</span>
-            演员状态联动系统
-          </h2>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-gray-300 border border-white/10">
-              {stats.charCount} 角色
-            </span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-film-gold/10 text-film-gold border border-film-gold/20">
-              {stats.changeCount} 状态变更
-            </span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-              {stats.relCount} 关系
-            </span>
-            {stats.injuredChars > 0 && (
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 border border-red-500/20">
-                {stats.injuredChars} 受伤
-              </span>
-            )}
-          </div>
+    <div className="bg-white/5 backdrop-blur-lg border border-white/10 rounded-2xl p-6">
+      <h3 className="text-lg font-semibold text-white mb-4">演员状态系统</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-white/5 rounded-xl p-4 border border-white/10">
+          <h4 className="text-sm font-medium text-gray-300 mb-2">角色列表</h4>
+          {actorState.characters.length === 0 ? (
+            <p className="text-xs text-gray-500">暂无角色数据</p>
+          ) : (
+            <div className="space-y-2">
+              {actorState.characters.map((char) => (
+                <div
+                  key={char.id}
+                  className="flex items-center gap-3 p-2 bg-white/5 rounded-lg"
+                >
+                  <div
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-black"
+                    style={{ backgroundColor: char.color }}
+                  >
+                    {char.name[0]}
+                  </div>
+                  <span className="text-sm text-white">{char.name}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-
-        <div className="flex items-center gap-1 bg-white/5 rounded-lg p-1 border border-white/10">
-          {([
-            { k: 'state' as SubView, label: '🎭 状态面板' },
-            { k: 'timeline' as SubView, label: '📈 成长轨迹' },
-            { k: 'relationship' as SubView, label: '🕸️ 关系图' },
-          ]).map((opt) => (
-            <button
-              key={opt.k}
-              onClick={() => setSubView(opt.k)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                subView === opt.k
-                  ? 'bg-film-gold/20 text-film-gold border border-film-gold/30'
-                  : 'text-gray-400 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div className="bg-white/5 rounded-xl p-4 border border-white/10">
+          <h4 className="text-sm font-medium text-gray-300 mb-2">状态变化记录</h4>
+          {actorState.stateChanges.length === 0 ? (
+            <p className="text-xs text-gray-500">暂无状态变化</p>
+          ) : (
+            <div className="space-y-1 max-h-48 overflow-y-auto">
+              {actorState.stateChanges.slice(0, 10).map((change) => (
+                <div
+                  key={`${change.shotId}-${change.characterId}`}
+                  className="text-xs text-gray-400 p-1.5 bg-white/5 rounded"
+                >
+                  第{change.shotIndex + 1}镜: {change.changeDescription}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
-
-      <div className="bg-white/5 backdrop-blur-lg border border-white/10 rounded-2xl p-4 mb-2">
-        <p className="text-[11px] text-gray-400 leading-relaxed">
-          💡 系统会自动从镜头文本中识别角色、追踪状态变化并维护关系。角色受伤后，后续镜头将自动保持伤势一致性。点击"编辑状态"可手动调整，变更将联动传播到后续镜头。
-        </p>
-      </div>
-
-      {subView === 'state' && (
-        <CharacterStatePanel
-          shots={shots}
-          actorState={actorState}
-          onChange={onChange}
-          activeShotId={activeShotId}
-          onActiveShotChange={onActiveShotChange}
-        />
-      )}
-
-      {subView === 'timeline' && (
-        <CharacterTimeline
-          shots={shots}
-          actorState={actorState}
-          activeShotId={activeShotId}
-          onActiveShotChange={onActiveShotChange}
-        />
-      )}
-
-      {subView === 'relationship' && (
-        <CharacterRelationshipGraph
-          shots={shots}
-          actorState={actorState}
-          activeShotId={activeShotId}
-          onActiveShotChange={onActiveShotChange}
-        />
-      )}
     </div>
   )
 }
