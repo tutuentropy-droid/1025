@@ -54,10 +54,10 @@ export function ActionBar({ storyboard, onRegenerateAll, onClear, canUndo, canRe
               disabled={!canUndo}
               className={`px-3 py-2 text-sm rounded-lg border transition-all flex items-center gap-1.5 ${
                 canUndo
-                  ? 'bg-white/10 hover:bg-white/15 border-white/10 hover:border-white/20 text-gray-200 hover:text-white'
-                  : 'bg-white/5 border-white/5 text-gray-600 cursor-not-allowed'
+                  ? 'bg-white/10 hover:bg-white/15 text-gray-200 border-white/10 hover:border-white/20'
+                  : 'bg-white/5 text-gray-600 border-white/5 cursor-not-allowed'
               }`}
-              title="撤销"
+              title="撤销 (Ctrl/Cmd+Z)"
             >
               <span>↩️</span>
               撤销
@@ -69,15 +69,16 @@ export function ActionBar({ storyboard, onRegenerateAll, onClear, canUndo, canRe
               disabled={!canRedo}
               className={`px-3 py-2 text-sm rounded-lg border transition-all flex items-center gap-1.5 ${
                 canRedo
-                  ? 'bg-white/10 hover:bg-white/15 border-white/10 hover:border-white/20 text-gray-200 hover:text-white'
-                  : 'bg-white/5 border-white/5 text-gray-600 cursor-not-allowed'
+                  ? 'bg-white/10 hover:bg-white/15 text-gray-200 border-white/10 hover:border-white/20'
+                  : 'bg-white/5 text-gray-600 border-white/5 cursor-not-allowed'
               }`}
-              title="重做"
+              title="重做 (Ctrl/Cmd+Shift+Z)"
             >
               <span>↪️</span>
               重做
             </button>
           )}
+
           <button
             onClick={onRegenerateAll}
             className="px-4 py-2 text-sm rounded-lg bg-white/10 hover:bg-white/15 text-gray-200 border border-white/10 hover:border-white/20 transition-all flex items-center gap-2"

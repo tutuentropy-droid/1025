@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import type { Shot, Storyboard, DirectorStyleType, MultiTrackState, NonlinearNarrativeState } from '@/types'
+import type { Shot, Storyboard, DirectorStyleType, MultiTrackState, NonlinearNarrativeState, ActorStateSystemState } from '@/types'
 import {
   generateStoryboard,
   regenerateShot,
@@ -8,6 +8,7 @@ import {
 } from '@/services/storyboardGenerator'
 import { generateMultiTrackFromShots } from '@/services/multiTrackGenerator'
 import { createInitialNarrativeState } from '@/services/nonlinearNarrative'
+import { buildActorStateFromShots } from '@/services/characterState'
 import { Header } from '@/components/Header'
 import { TextInputArea } from '@/components/TextInputArea'
 import { DirectorStyleSelector } from '@/components/DirectorStyleSelector'
@@ -18,6 +19,7 @@ import { StoryTimeline } from '@/components/StoryTimeline'
 import { EmotionChart } from '@/components/EmotionChart'
 import { MultiTrackEditor } from '@/components/MultiTrackEditor'
 import { NonlinearNarrativeEditor } from '@/components/NonlinearNarrativeEditor'
+import { ActorStateSystem } from '@/components/ActorStateSystem'
 import { useHistory } from '@/hooks/useHistory'
 
 export function App() {
@@ -27,9 +29,10 @@ export function App() {
   const [activeShotId, setActiveShotId] = useState<string | null>(null)
   const [directorStyle, setDirectorStyle] = useState<DirectorStyleType>('none')
   const [styleTransitioning, setStyleTransitioning] = useState(false)
-  const [viewMode, setViewMode] = useState<'grid' | 'timeline' | 'both' | 'multitrack' | 'narrative'>('both')
+  const [viewMode, setViewMode] = useState<'grid' | 'timeline' | 'both' | 'multitrack' | 'narrative' | 'actorState'>('both')
   const [multiTrack, setMultiTrack] = useState<MultiTrackState | null>(null)
   const [narrativeState, setNarrativeState] = useState<NonlinearNarrativeState | null>(null)
+  const [actorState, setActorState] = useState<ActorStateSystemState | null>(null)
 
   const history = useHistory<Storyboard | null>(null)
   const storyboard = history.state
@@ -170,6 +173,15 @@ export function App() {
     }
   }, [storyboard?.shots.map((s: Shot) => s.id).join('|')])
 
+  useEffect(() => {
+    if (storyboard && storyboard.shots.length > 0) {
+      const newActorState = buildActorStateFromShots(storyboard.shots)
+      setActorState(newActorState)
+    } else {
+      setActorState(null)
+    }
+  }, [storyboard?.shots.map((s: Shot) => s.id + ':' + s.content).join('|')])
+
   const handleMultiTrackChange = useCallback(
     (mt: MultiTrackState) => {
       setMultiTrack(mt)
@@ -287,6 +299,7 @@ export function App() {
                       { k: 'timeline', label: '⏱️ 时间轴' },
                       { k: 'multitrack', label: '🎛️ 多轨编辑' },
                       { k: 'narrative', label: '🔄 非线性叙事' },
+                      { k: 'actorState', label: '🎭 演员状态' },
                       { k: 'grid', label: '🎞️ 卡片视图' },
                     ] as const).map((opt) => (
                       <button
@@ -385,6 +398,18 @@ export function App() {
               </section>
             )}
 
+            {hasContent && viewMode === 'actorState' && actorState && (
+              <section className="max-w-7xl mx-auto px-6 mb-6">
+                <ActorStateSystem
+                  shots={storyboard!.shots}
+                  actorState={actorState}
+                  onChange={setActorState}
+                  activeShotId={activeShotId}
+                  onActiveShotChange={setActiveShotId}
+                />
+              </section>
+            )}
+
             {viewMode === 'both' || viewMode === 'grid' ? (
               <ShotGrid
                 storyboard={storyboard}
@@ -394,6 +419,7 @@ export function App() {
                 activeShotId={activeShotId}
                 onActiveShotChange={setActiveShotId}
                 onDeleteShot={handleDeleteShot}
+                actorState={actorState}
               />
             ) : null}
           </>

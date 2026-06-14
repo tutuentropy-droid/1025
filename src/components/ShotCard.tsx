@@ -7,10 +7,9 @@ interface ShotCardProps {
   index: number
   onClick: () => void
   isExpanded: boolean
-  isActive?: boolean
 }
 
-export function ShotCard({ shot, index, onClick, isExpanded, isActive }: ShotCardProps) {
+export function ShotCard({ shot, index, onClick, isExpanded }: ShotCardProps) {
   const emotion = EMOTIONS.find((e) => e.type === shot.emotion)
   const colorScheme = getColorSchemeByType(shot.colorScheme)
 
@@ -20,8 +19,6 @@ export function ShotCard({ shot, index, onClick, isExpanded, isActive }: ShotCar
       className={`group relative bg-white/5 backdrop-blur-lg border transition-all cursor-pointer overflow-hidden animate-slide-up opacity-0 ${
         isExpanded
           ? 'border-film-gold/50 shadow-xl shadow-film-gold/10 scale-[1.02]'
-          : isActive
-          ? 'border-film-gold/40 ring-2 ring-film-gold/30 shadow-lg shadow-film-gold/10'
           : 'border-white/10 hover:border-white/30 hover:shadow-lg hover:-translate-y-1'
       } rounded-2xl`}
       style={{ animationDelay: `${index * 0.08}s` }}

@@ -1,20 +1,37 @@
-import type { Shot } from '@/types'
+import type { Shot, ActorStateSystemState } from '@/types'
 import { EMOTIONS } from '@/data/emotions'
 import { SHOT_SIZES } from '@/data/shotSizes'
 import { getColorSchemeByType } from '@/data/colorSchemes'
 import { CAMERA_MOVES } from '@/data/cameraMoves'
+import {
+  getCharacterStateAtShot,
+  getEmotionLabel,
+  getEmotionColor,
+} from '@/services/characterState'
 
 interface ShotDetailProps {
   shot: Shot
   index: number
   onRegenerate: () => void
+  actorState: ActorStateSystemState | null
+  allShots: Shot[]
 }
 
-export function ShotDetail({ shot, index, onRegenerate }: ShotDetailProps) {
+export function ShotDetail({ shot, index, onRegenerate, actorState, allShots }: ShotDetailProps) {
   const emotion = EMOTIONS.find((e) => e.type === shot.emotion)
   const shotSize = SHOT_SIZES.find((s) => s.type === shot.shotSize)
   const colorScheme = getColorSchemeByType(shot.colorScheme)
   const cameraMove = CAMERA_MOVES.find((c) => c.type === shot.cameraMove)
+
+  const charactersInShot = actorState
+    ? actorState.characters.filter((c) => shot.content.includes(c.name)).map((char) => ({
+        character: char,
+        state: getCharacterStateAtShot(char, shot.id, allShots),
+        stateChange: actorState.stateChanges.find(
+          (sc) => sc.characterId === char.id && sc.shotId === shot.id,
+        ),
+      }))
+    : []
 
   const infoBlocks = [
     {
@@ -86,6 +103,93 @@ export function ShotDetail({ shot, index, onRegenerate }: ShotDetailProps) {
             {shot.content}
           </p>
         </div>
+
+        {charactersInShot.length > 0 && (
+          <div className="mb-6">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-sm">🎭</span>
+              <span className="text-sm text-gray-300 font-medium">角色状态（自动联动）</span>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-film-gold/10 text-film-gold border border-film-gold/20">
+                状态将自动延续到后续镜头
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {charactersInShot.map(({ character, state, stateChange }) => (
+                <div
+                  key={character.id}
+                  className="bg-white/5 rounded-xl p-4 border border-white/10"
+                >
+                  <div className="flex items-center gap-3 mb-3 pb-2 border-b border-white/5">
+                    <span
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-black"
+                      style={{ backgroundColor: character.color }}
+                    >
+                      {character.name[0]}
+                    </span>
+                    <div>
+                      <div className="text-sm font-medium text-white flex items-center gap-2">
+                        {character.name}
+                        {stateChange && (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-film-gold/20 text-film-gold">
+                            本镜头有变化
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="flex items-start gap-1.5">
+                      <span className="text-gray-500 flex-shrink-0">👕</span>
+                      <span className="text-gray-300">{state.clothing}</span>
+                    </div>
+                    <div className="flex items-start gap-1.5">
+                      <span className="text-gray-500 flex-shrink-0">🩹</span>
+                      <span className={state.injury !== '无' ? 'text-red-400' : 'text-gray-300'}>
+                        {state.injury}
+                      </span>
+                    </div>
+                    <div className="flex items-start gap-1.5">
+                      <span className="text-gray-500 flex-shrink-0">🎂</span>
+                      <span className="text-gray-300">{state.age}岁</span>
+                    </div>
+                    <div className="flex items-start gap-1.5">
+                      <span className="text-gray-500 flex-shrink-0">💭</span>
+                      <span style={{ color: getEmotionColor(state.emotion) }}>
+                        {getEmotionLabel(state.emotion)}
+                      </span>
+                    </div>
+                    <div className="col-span-2 flex items-start gap-1.5">
+                      <span className="text-gray-500 flex-shrink-0">🎒</span>
+                      <div className="flex flex-wrap gap-1">
+                        {state.props.length > 0 ? (
+                          state.props.map((p, i) => (
+                            <span
+                              key={i}
+                              className="px-1.5 py-0.5 rounded bg-film-gold/10 text-film-gold text-[10px]"
+                            >
+                              {p}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-gray-500">无道具</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {stateChange && (
+                    <div className="mt-3 pt-2 border-t border-white/5">
+                      <p className="text-[10px] text-film-gold">
+                        🔄 {stateChange.changeDescription}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {infoBlocks.map((block, i) => (

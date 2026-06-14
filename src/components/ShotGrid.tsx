@@ -1,6 +1,6 @@
 import { ShotCard } from './ShotCard'
 import { ShotDetail } from './ShotDetail'
-import type { Shot, Storyboard } from '@/types'
+import type { Shot, Storyboard, ActorStateSystemState } from '@/types'
 
 interface ShotGridProps {
   storyboard: Storyboard | null
@@ -10,9 +10,10 @@ interface ShotGridProps {
   activeShotId?: string | null
   onActiveShotChange?: (id: string | null) => void
   onDeleteShot?: (id: string) => void
+  actorState?: ActorStateSystemState | null
 }
 
-export function ShotGrid({ storyboard, expandedShotId, onToggleShot, onRegenerateShot, activeShotId, onActiveShotChange }: ShotGridProps) {
+export function ShotGrid({ storyboard, expandedShotId, onToggleShot, onRegenerateShot, actorState }: ShotGridProps) {
   if (!storyboard || storyboard.shots.length === 0) {
     return (
       <div className="max-w-4xl mx-auto px-6 py-16 text-center animate-fade-in">
@@ -41,14 +42,8 @@ export function ShotGrid({ storyboard, expandedShotId, onToggleShot, onRegenerat
             key={shot.id}
             shot={shot}
             index={index}
-            onClick={() => {
-              onToggleShot(shot.id)
-              if (onActiveShotChange) {
-                onActiveShotChange(activeShotId === shot.id ? null : shot.id)
-              }
-            }}
+            onClick={() => onToggleShot(shot.id)}
             isExpanded={expandedShotId === shot.id}
-            isActive={activeShotId === shot.id}
           />
         ))}
 
@@ -63,6 +58,8 @@ export function ShotGrid({ storyboard, expandedShotId, onToggleShot, onRegenerat
                 shot={expanded}
                 index={expandedIndex}
                 onRegenerate={() => onRegenerateShot(expandedShotId)}
+                actorState={actorState ?? null}
+                allShots={storyboard.shots}
               />
             )
           })()}

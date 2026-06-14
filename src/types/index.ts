@@ -179,3 +179,58 @@ export interface AudienceUnderstandingPath {
   mysteryScore: number
   satisfactionScore: number
 }
+
+export type CharacterEmotionType =
+  | 'calm'
+  | 'happy'
+  | 'sad'
+  | 'angry'
+  | 'fearful'
+  | 'anxious'
+  | 'determined'
+  | 'confused'
+  | 'desperate'
+  | 'relieved'
+
+export interface CharacterState {
+  clothing: string
+  injury: string
+  age: number
+  emotion: CharacterEmotionType
+  props: string[]
+}
+
+export interface CharacterStateChange {
+  shotId: string
+  shotIndex: number
+  characterId: string
+  previousState: CharacterState
+  newState: CharacterState
+  changeDescription: string
+  timestamp: number
+}
+
+export interface Character {
+  id: string
+  name: string
+  color: string
+  initialState: CharacterState
+  statesByShot: Map<string, CharacterState>
+}
+
+export type RelationshipType = 'ally' | 'rival' | 'lover' | 'family' | 'mentor' | 'stranger' | 'enemy'
+
+export interface CharacterRelationship {
+  characterA: string
+  characterB: string
+  type: RelationshipType
+  intensity: number
+  interactions: number
+  lastInteractionShotId: string | null
+}
+
+export interface ActorStateSystemState {
+  characters: Character[]
+  stateChanges: CharacterStateChange[]
+  relationships: CharacterRelationship[]
+}

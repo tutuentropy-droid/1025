@@ -21,7 +21,6 @@ export function generateStoryboard(
     const shotSize = recommendShotSize(candidate.content, undefined, false, style)
     const colorScheme = recommendColorScheme(emotion.type, undefined, false, style)
     const cameraMove = recommendCameraMove(candidate.content, emotion.type, undefined, false, style)
-    const baseDuration = Math.max(2, Math.min(8, Math.ceil(candidate.content.length / 12)))
 
     return {
       id: generateId(),
@@ -35,8 +34,8 @@ export function generateStoryboard(
       colorSchemeLabel: colorScheme.label,
       cameraMove: cameraMove.type,
       cameraMoveLabel: cameraMove.label,
-      duration: baseDuration,
-      emotionIntensity: 50 + Math.floor(Math.random() * 40),
+      duration: 3 + Math.floor(Math.random() * 4),
+      emotionIntensity: 50 + Math.floor(Math.random() * 50),
     }
   })
 
@@ -82,6 +81,14 @@ export function regenerateShot(
   return { ...storyboard, shots }
 }
 
+export function deleteShot(storyboard: Storyboard, shotId: string): Storyboard {
+  const filteredShots = storyboard.shots
+    .filter((s) => s.id !== shotId)
+    .map((s, i) => ({ ...s, index: i }))
+
+  return { ...storyboard, shots: filteredShots }
+}
+
 export function applyStyleToStoryboard(
   storyboard: Storyboard,
   directorStyleType: DirectorStyleType,
@@ -114,14 +121,4 @@ export function applyStyleToStoryboard(
     directorStyle: directorStyleType,
     createdAt: new Date(),
   }
-}
-
-export function deleteShot(
-  storyboard: Storyboard,
-  shotId: string,
-): Storyboard {
-  const newShots = storyboard.shots
-    .filter((s) => s.id !== shotId)
-    .map((s, i) => ({ ...s, index: i }))
-  return { ...storyboard, shots: newShots, createdAt: new Date() }
 }
